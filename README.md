@@ -4,13 +4,12 @@ App Android (Expo + Supabase) para organizar películas por estado, calificarlas
 
 - **Destinatario:** docente de INF524 y evaluador externo (versión demostrativa, entorno académico).
 - **Versión:** 1.0.0, entrega `v3`. Anterior: `v1.0-rc1`.
-- **Estado:** candidata; faltan la prueba de transferencia y el acta.
 
 ## Alcance
 
 - **Entregado:** catálogo y estados, calificación y nota privada, listas, Ruleta, vergüenza, ranking, retos, estadísticas, Wrapped, guardado sin red, tema claro/oscuro y TalkBack.
 - **Postergado** (agrega riesgo sin ayudar al cierre): avatares privados (E4) y conflicto entre dos dispositivos (DEF-06).
-- **Excluido** (fuera del objetivo): red social pública, streaming, compra de entradas, datos reales de terceros y Play Store.
+- **Excluido** (fuera del objetivo): red social pública, streaming, compra de entradas y datos reales de terceros 
 
 ## Arquitectura
 
@@ -35,11 +34,9 @@ Requisitos: Node 22, un proyecto de [Supabase](https://supabase.com/dashboard) y
    ```
 6. Ejecuta con `npm run start` (Expo Go) o genera el APK.
 
-**Comprobación:** crea una cuenta, busca «Amélie», márcala como «Ver más tarde» y gira la Ruleta.
-
 ## Generar el APK
 
-**Local** (JDK 17 y SDK de Android en `ANDROID_HOME`; se firma con la clave de depuración):
+**Local** (JDK 17 y SDK de Android en `ANDROID_HOME`;):
 
 ```bash
 npx expo prebuild --clean --platform android
@@ -55,7 +52,7 @@ Queda en `android/app/build/outputs/apk/release/app-release.apk`. En Windows, ad
 - Crea una cuenta o inicia sesión; desde ahí también se recupera la contraseña.
 - Busca un título y elige su estado: Ver más tarde, Viendo, Terminado, Pausado o Abandonado.
 - En la ficha, califica en cuartos de estrella (con TalkBack, desliza arriba o abajo) y escribe tu nota.
-- En **Perfil → Apariencia** elige el tema Oscuro o Claro.
+- En **Perfil/Apariencia** elige el tema Oscuro o Claro.
 
 ## Operación y recuperación
 
@@ -64,15 +61,6 @@ Salud del proxy: esta llamada sin sesión debe responder `401`.
 ```bash
 curl -i -X POST "<SUPABASE_URL>/functions/v1/tmdb-proxy" -H "apikey: <SUPABASE_KEY>"
 ```
-
-| Falla | Señal | Qué hacer |
-|---|---|---|
-| Proxy o TMDB caído | «No pudimos conectar con TheMovieDB.» | Reintentar; revisar los logs en Supabase > Edge Functions y `TMDB_KEY`; redesplegar |
-| Sesión vencida | Vuelve al inicio de sesión | Iniciar sesión otra vez |
-| Demasiadas consultas | «…Intenta en un momento.» | Esperar un minuto |
-| Sin red | «Pendiente de sincronizar» | Se sube solo al volver la red |
-| Esquema desactualizado | Pantallas con error | Ejecutar `schema.sql` |
-| Versión fallida | No pasa la comprobación | Instalar el APK anterior (`schema.sql` no revierte columnas) |
 
 ## Pruebas y CI
 
@@ -100,11 +88,3 @@ QA-01 a QA-03 se midieron en la semana 13 y no se han repetido con esta versión
 - RLS: cada usuario accede solo a sus estados, notas, listas y retos.
 - Datos personales mínimos: correo, nombre y foto.
 
-## Limitaciones conocidas
-
-- Editar un título en dos dispositivos, uno sin red: queda solo el último cambio.
-- Las fotos de perfil son públicas.
-- El límite de 60 por minuto es por instancia, no global.
-- `npm audit` (13-12-2026): 0 vulnerabilidades críticas y altas; quedan 27 moderadas, cuyo código con la falla no va en la app.
-- Sin respaldo automático de los datos de usuario.
-- Falta medir el contraste del tema claro y recorrer con TalkBack las demás pantallas.
