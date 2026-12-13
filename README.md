@@ -3,8 +3,8 @@
 App Android (Expo + Supabase) para organizar películas por estado, calificarlas en cuartos de estrella con una nota privada y decidir qué ver con la Ruleta.
 
 - **Destinatario:** docente de INF524 y evaluador externo (versión demostrativa, entorno académico).
-- **Versión:** 1.0.0, entrega `v3` (tag sobre el commit final). Anterior: `v1.0-rc1`.
-- **Estado:** candidata; faltan el tag, la prueba de transferencia y el acta.
+- **Versión:** 1.0.0, entrega `v3`. Anterior: `v1.0-rc1`.
+- **Estado:** candidata; faltan la prueba de transferencia y el acta.
 
 ## Alcance
 
@@ -105,6 +105,6 @@ QA-01 a QA-03 se midieron en la semana 13 y no se han repetido con esta versión
 - Editar un título en dos dispositivos, uno sin red: queda solo el último cambio.
 - Las fotos de perfil son públicas.
 - El límite de 60 por minuto es por instancia, no global.
-- `npm audit` (13-12-2026): 0 vulnerabilidades críticas y altas; quedan 27 moderadas, ninguna en el JavaScript de la app.
+- `npm audit` (13-12-2026): 0 vulnerabilidades críticas y altas; quedan 27 moderadas, cuyo código con la falla no va en la app.
 - Sin respaldo automático de los datos de usuario.
 - Falta medir el contraste del tema claro y recorrer con TalkBack las demás pantallas.
