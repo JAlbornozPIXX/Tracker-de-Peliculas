@@ -1,14 +1,17 @@
 import { useRouter } from 'expo-router';
-import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { EmptyNotice } from '@/components/empty-notice';
 import { GoldenPoster } from '@/components/golden-poster';
 import type { DrawSuggestion, useDraw } from '@/modules/random/hooks/use-draw';
+import { themedStyles, useThemeColors } from '@/theme';
+import { announce } from '@/utils/accessibility';
 
 const POSTER_SIZE = 180;
 
 export function SecondaryButton({ label, onPress, grow = false }: { label: string; onPress: () => void; grow?: boolean }) {
+  const styles = useStyles();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={[styles.secondaryButton, grow && styles.grow]}>
       <Text style={styles.secondaryButtonText}>{label}</Text>
@@ -17,6 +20,7 @@ export function SecondaryButton({ label, onPress, grow = false }: { label: strin
 }
 
 export function PrimaryButton({ label, onPress, disabled = false }: { label: string; onPress: () => void; disabled?: boolean }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -43,6 +47,11 @@ function Suggestion({
   onChange: () => void;
 }) {
   const router = useRouter();
+  const styles = useStyles();
+  // La sugerencia aparece sola: TalkBack la anuncia.
+  useEffect(() => {
+    announce(`Tu película de hoy: ${movie.title}`);
+  }, [movie]);
   const meta = [
     movie.year,
     movie.durationMinutes != null && `${movie.durationMinutes} min`,
@@ -50,10 +59,12 @@ function Suggestion({
   ].filter(Boolean);
 
   return (
-    <View accessibilityLiveRegion="polite" style={styles.suggestion}>
+    <View style={styles.suggestion}>
       <Text style={styles.kicker}>TU PELÍCULA DE HOY</Text>
       <GoldenPoster posterUrl={movie.posterUrl} title={movie.title} rating={null} size={POSTER_SIZE} />
-      <Text style={styles.movieTitle}>{movie.title}</Text>
+      <Text accessibilityRole="header" style={styles.movieTitle}>
+        {movie.title}
+      </Text>
       {meta.length > 0 && <Text style={styles.movieMeta}>{meta.join(' · ')}</Text>}
       {movie.overview && (
         <Text numberOfLines={4} style={styles.overview}>
@@ -90,11 +101,13 @@ export function DrawResult({
   empty: ReactNode;
   exhaustedActions?: ReactNode;
 }) {
+  const styles = useStyles();
+  const colors = useThemeColors();
   switch (draw.phase) {
     case 'loading':
       return (
         <View style={styles.loading}>
-          <ActivityIndicator color="#B94DFF" size="large" />
+          <ActivityIndicator accessibilityLabel={loadingText} color={colors.accent} size="large" />
           <Text style={styles.loadingText}>{loadingText}</Text>
         </View>
       );
@@ -130,28 +143,28 @@ export function DrawResult({
   }
 }
 
-export const drawStyles = StyleSheet.create({
-  intro: { color: '#A1A1AA', fontSize: 14, lineHeight: 20 },
+export const useDrawStyles = themedStyles((colors) => ({
+  intro: { color: colors.textSecondary, fontSize: 14, lineHeight: 20 },
   group: { marginTop: 22 },
-  label: { color: '#D5D0D8', fontSize: 13, fontWeight: '700', marginBottom: 10 },
-  hint: { color: '#7D7382', fontSize: 12, marginTop: 8 },
+  label: { color: colors.textSoft, fontSize: 13, fontWeight: '700', marginBottom: 10 },
+  hint: { color: colors.textMuted, fontSize: 12, marginTop: 8 },
   submit: { marginTop: 14 },
-});
+}));
 
-const styles = StyleSheet.create({
-  primaryButton: { alignSelf: 'stretch', alignItems: 'center', marginTop: 18, paddingVertical: 14, borderRadius: 14, backgroundColor: '#A83BDD' },
-  primaryButtonDisabled: { opacity: 0.4 },
-  primaryButtonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
-  secondaryButton: { alignItems: 'center', paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: '#292431', backgroundColor: '#17151D' },
-  secondaryButtonText: { color: '#D5D0D8', fontSize: 13, fontWeight: '700' },
+const useStyles = themedStyles((colors) => ({
+  primaryButton: { alignSelf: 'stretch', alignItems: 'center', marginTop: 18, paddingVertical: 14, borderRadius: 14, backgroundColor: colors.accentFill },
+  primaryButtonDisabled: { opacity: colors.disabledOpacity },
+  primaryButtonText: { color: colors.onAccent, fontSize: 15, fontWeight: '800' },
+  secondaryButton: { alignItems: 'center', paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.input },
+  secondaryButtonText: { color: colors.textSoft, fontSize: 13, fontWeight: '700' },
   grow: { flex: 1 },
   actionsRow: { flexDirection: 'row', alignSelf: 'stretch', gap: 10, marginTop: 10 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingVertical: 80 },
-  loadingText: { color: '#A1A1AA', fontSize: 14 },
+  loadingText: { color: colors.textSecondary, fontSize: 14 },
   suggestion: { alignItems: 'center', paddingTop: 8 },
-  kicker: { color: '#D78CFF', fontSize: 11, fontWeight: '800', letterSpacing: 1.4, marginBottom: 14 },
-  movieTitle: { color: '#F4F4F5', fontSize: 22, lineHeight: 28, fontWeight: '800', textAlign: 'center', marginTop: 16 },
-  movieMeta: { color: '#81788A', fontSize: 13, marginTop: 6, textAlign: 'center' },
-  overview: { color: '#A1A1AA', fontSize: 13, lineHeight: 19, marginTop: 12, textAlign: 'center' },
+  kicker: { color: colors.accentText, fontSize: 11, fontWeight: '800', letterSpacing: 1.4, marginBottom: 14 },
+  movieTitle: { color: colors.text, fontSize: 22, lineHeight: 28, fontWeight: '800', textAlign: 'center', marginTop: 16 },
+  movieMeta: { color: colors.textMuted, fontSize: 13, marginTop: 6, textAlign: 'center' },
+  overview: { color: colors.textSecondary, fontSize: 13, lineHeight: 19, marginTop: 12, textAlign: 'center' },
   notice: { gap: 10 },
-});
+}));

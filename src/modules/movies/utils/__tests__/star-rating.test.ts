@@ -16,6 +16,12 @@ describe('ratingFromPress', () => {
     expect(ratingFromPress(4, 36, SIZE)).toBe(5);
   });
 
+  it('sin posición (TalkBack o teclado) pone la estrella entera, no NaN', () => {
+    expect(ratingFromPress(0, undefined, SIZE)).toBe(1);
+    expect(ratingFromPress(3, undefined, SIZE)).toBe(4);
+    expect(ratingFromPress(4, Number.NaN, SIZE)).toBe(5);
+  });
+
   it('nunca baja de un cuarto ni pasa de una estrella completa', () => {
     expect(ratingFromPress(2, 0, SIZE)).toBe(2.25);
     expect(ratingFromPress(2, -5, SIZE)).toBe(2.25);

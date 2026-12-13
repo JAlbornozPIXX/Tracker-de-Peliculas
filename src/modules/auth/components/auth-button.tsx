@@ -1,5 +1,6 @@
-import { Colors, FontSize, Radius, Spacing } from '@/theme';
-import { Pressable, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
+import { Pressable, StyleProp, Text, ViewStyle } from 'react-native';
+
+import { FontSize, Radius, Spacing, themedStyles } from '@/theme';
 
 export interface AuthButtonProps {
   label: string;
@@ -10,9 +11,13 @@ export interface AuthButtonProps {
 }
 
 export function AuthButton({ label, onPress, variant = 'primary', disabled, style }: AuthButtonProps) {
+  const styles = useStyles();
+
   if (variant === 'link') {
     return (
       <Pressable
+        accessibilityRole="link"
+        hitSlop={8}
         onPress={onPress}
         disabled={disabled}
         style={({ pressed }) => [pressed && styles.linkPressed, style]}>
@@ -23,6 +28,7 @@ export function AuthButton({ label, onPress, variant = 'primary', disabled, styl
 
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       disabled={disabled}
       style={({ pressed }) => [
@@ -36,22 +42,22 @@ export function AuthButton({ label, onPress, variant = 'primary', disabled, styl
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   primaryButton: {
-    backgroundColor: Colors.primary,
+    backgroundColor: colors.primary,
     borderRadius: Radius.md,
     paddingVertical: Spacing.md,
     alignItems: 'center',
     width: '100%',
   },
   primaryButtonPressed: {
-    backgroundColor: Colors.primaryPressed,
+    backgroundColor: colors.primaryPressed,
   },
   primaryButtonDisabled: {
     opacity: 0.5,
   },
   primaryText: {
-    color: Colors.textPrimary,
+    color: colors.onAccent,
     fontSize: FontSize.md,
     fontWeight: '600',
   },
@@ -59,8 +65,8 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   linkText: {
-    color: Colors.primary,
+    color: colors.link,
     fontSize: FontSize.sm,
     fontWeight: '500',
   },
-});
+}));

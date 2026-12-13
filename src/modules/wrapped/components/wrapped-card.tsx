@@ -5,12 +5,13 @@ import { GoldenPoster } from '@/components/golden-poster';
 import { formatMinutes, formatRating, monthName } from '@/modules/stats/utils/format';
 import type { RatedMovie } from '@/modules/stats/utils/metrics';
 import type { WrappedSummary } from '@/modules/wrapped/utils/summary';
+import { darkColors, ThemeContext, useAppTheme } from '@/theme';
 
 export const WRAPPED_CARD_WIDTH = 340;
 
 function Total({ value, label }: { value: string; label: string }) {
   return (
-    <View style={styles.total}>
+    <View accessible screenReaderFocusable accessibilityLabel={`${value} ${label}`} style={styles.total}>
       <Text style={styles.totalValue}>{value}</Text>
       <Text style={styles.totalLabel}>{label}</Text>
     </View>
@@ -28,12 +29,19 @@ function RatedPick({
   posterSize: number;
   emptyCopy: string;
 }) {
+  const spoken = movie ? `${label}: ${movie.title}, ${formatRating(movie.rating)} estrellas` : `${label}: ${emptyCopy}`;
   return (
-    <View style={styles.pick}>
+    <View accessible screenReaderFocusable accessibilityLabel={spoken} style={styles.pick}>
       <Text style={styles.label}>{label}</Text>
       {movie ? (
         <>
-          <GoldenPoster posterUrl={movie.posterUrl} title={movie.title} rating={movie.rating} size={posterSize} />
+          <GoldenPoster
+            posterUrl={movie.posterUrl}
+            title={movie.title}
+            rating={movie.rating}
+            size={posterSize}
+            decorative
+          />
           <Text numberOfLines={2} style={styles.pickTitle}>
             {movie.title}
           </Text>
@@ -46,36 +54,41 @@ function RatedPick({
   );
 }
 
-//Tarjeta anual que se exporta como imagen: ancho fijo para que la imagen salga igual en cualquier pantalla
+//Tarjeta anual que se exporta como imagen: ancho fijo para que la imagen salga igual en cualquier pantalla.
+//Es un afiche con sus propios colores: se ve igual con el tema claro y con el oscuro.
 export function WrappedCard({ summary, ref }: { summary: WrappedSummary; ref?: Ref<ViewInstance> }) {
+  const theme = useAppTheme();
   return (
-    <View ref={ref} collapsable={false} style={styles.card}>
-      <View style={styles.glow} />
-      <Text style={styles.kicker}>CINE-TECA · WRAPPED</Text>
-      <Text style={styles.year}>{summary.year}</Text>
-      <Text style={styles.subtitle}>Tu año en cine</Text>
+    // Las carátulas de adentro también usan los colores oscuros.
+    <ThemeContext.Provider value={{ ...theme, scheme: 'dark', colors: darkColors }}>
+      <View ref={ref} collapsable={false} style={styles.card}>
+        <View style={styles.glow} />
+        <Text style={styles.kicker}>CINE-TECA · WRAPPED</Text>
+        <Text style={styles.year}>{summary.year}</Text>
+        <Text style={styles.subtitle}>Tu año en cine</Text>
 
-      <View style={styles.totals}>
-        <Total value={String(summary.views)} label={summary.views === 1 ? 'vista' : 'vistas'} />
-        <Total value={String(summary.titles)} label={summary.titles === 1 ? 'título' : 'títulos'} />
-        <Total value={formatMinutes(summary.minutes)} label="frente a la pantalla" />
-      </View>
-
-      {summary.busiestMonth && (
-        <View style={styles.month}>
-          <Text style={styles.label}>Mes de mayor consumo</Text>
-          <Text style={styles.monthName}>{monthName(summary.busiestMonth.month)}</Text>
-          <Text style={styles.monthViews}>
-            {summary.busiestMonth.views === 1 ? '1 vista' : `${summary.busiestMonth.views} vistas`}
-          </Text>
+        <View style={styles.totals}>
+          <Total value={String(summary.views)} label={summary.views === 1 ? 'vista' : 'vistas'} />
+          <Total value={String(summary.titles)} label={summary.titles === 1 ? 'título' : 'títulos'} />
+          <Total value={formatMinutes(summary.minutes)} label="frente a la pantalla" />
         </View>
-      )}
 
-      <View style={styles.picks}>
-        <RatedPick label="Mejor puntuada" movie={summary.top} posterSize={120} emptyCopy="Puntúa tus películas para ver tu favorita." />
-        <RatedPick label="Peor puntuada" movie={summary.bottom} posterSize={84} emptyCopy="Puntúa otra película para compararla." />
+        {summary.busiestMonth && (
+          <View accessible screenReaderFocusable style={styles.month}>
+            <Text style={styles.label}>Mes de mayor consumo</Text>
+            <Text style={styles.monthName}>{monthName(summary.busiestMonth.month)}</Text>
+            <Text style={styles.monthViews}>
+              {summary.busiestMonth.views === 1 ? '1 vista' : `${summary.busiestMonth.views} vistas`}
+            </Text>
+          </View>
+        )}
+
+        <View style={styles.picks}>
+          <RatedPick label="Mejor puntuada" movie={summary.top} posterSize={120} emptyCopy="Puntúa tus películas para ver tu favorita." />
+          <RatedPick label="Peor puntuada" movie={summary.bottom} posterSize={84} emptyCopy="Puntúa otra película para compararla." />
+        </View>
       </View>
-    </View>
+    </ThemeContext.Provider>
   );
 }
 

@@ -1,5 +1,8 @@
-import { Colors, FontSize, Radius, Spacing } from '@/theme';
-import { StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import { useId } from 'react';
+import { Text, TextInput, TextInputProps, View } from 'react-native';
+
+import { FontSize, Radius, Spacing, themedStyles, useThemeColors } from '@/theme';
+import { inputLabel } from '@/utils/accessibility';
 
 export interface AuthTextFieldProps {
   label: string;
@@ -32,18 +35,24 @@ export function AuthTextField({
   returnKeyType,
   onSubmitEditing,
 }: AuthTextFieldProps) {
+  const styles = useStyles();
+  const colors = useThemeColors();
+  const labelId = useId();
   const hasError = Boolean(error);
   const helperText = error ?? description;
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
+      <Text nativeID={labelId} style={styles.label}>
+        {label}
+      </Text>
       <TextInput
+        {...inputLabel(label, { value, labelId })}
         style={[styles.input, hasError && styles.inputError]}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={Colors.textSecondary}
+        placeholderTextColor={colors.placeholder}
         secureTextEntry={secureTextEntry}
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize}
@@ -59,33 +68,33 @@ export function AuthTextField({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   container: {
     gap: Spacing.xs,
   },
   label: {
-    color: Colors.textSecondary,
+    color: colors.textSecondary,
     fontSize: FontSize.sm,
   },
   input: {
-    backgroundColor: Colors.surface,
-    borderColor: Colors.border,
+    backgroundColor: colors.input,
+    borderColor: colors.border,
     borderWidth: 1,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm + 2,
-    color: Colors.textPrimary,
+    color: colors.text,
     fontSize: FontSize.md,
   },
   inputError: {
-    borderColor: Colors.error,
-    backgroundColor: Colors.errorBg,
+    borderColor: colors.danger,
+    backgroundColor: colors.dangerSurface,
   },
   helperText: {
-    color: Colors.textSecondary,
+    color: colors.textSecondary,
     fontSize: FontSize.xs,
   },
   errorText: {
-    color: Colors.error,
+    color: colors.danger,
   },
-});
+}));

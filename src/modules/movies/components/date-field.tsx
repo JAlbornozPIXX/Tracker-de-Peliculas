@@ -1,10 +1,9 @@
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text } from 'react-native';
+import { Platform, Pressable, Text } from 'react-native';
 
 import { formatViewDate, fromDateString, toLocalDateString } from '@/modules/movies/utils/view-date';
-
-const ACCENT = '#B94DFF';
+import { themedStyles, useAppTheme } from '@/theme';
 
 /**
  * Selector de un día ('YYYY-MM-DD') sin fechas posteriores a max. En iOS es
@@ -22,6 +21,8 @@ export function DateField({
   onChange: (next: string) => void;
   label?: string;
 }) {
+  const styles = useStyles();
+  const { scheme, colors } = useAppTheme();
   const [androidOpen, setAndroidOpen] = useState(false);
 
   if (Platform.OS === 'android') {
@@ -30,6 +31,7 @@ export function DateField({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${label}: ${formatViewDate(value)}`}
+          accessibilityHint="Abre el calendario para elegir otra fecha"
           onPress={() => setAndroidOpen(true)}
           style={styles.field}>
           <Text style={styles.fieldText}>{formatViewDate(value)}</Text>
@@ -38,7 +40,7 @@ export function DateField({
           <DateTimePicker
             value={fromDateString(value)}
             maximumDate={fromDateString(max)}
-            accentColor={ACCENT}
+            accentColor={colors.accent}
             positiveButton={{ label: 'Aceptar' }}
             negativeButton={{ label: 'Cancelar' }}
             onValueChange={(_event, date) => {
@@ -59,16 +61,16 @@ export function DateField({
       maximumDate={fromDateString(max)}
       display="compact"
       locale="es_CL"
-      themeVariant="dark"
-      accentColor={ACCENT}
+      themeVariant={scheme}
+      accentColor={colors.accent}
       onValueChange={(_event, date) => onChange(toLocalDateString(date))}
       style={styles.iosPicker}
     />
   );
 }
 
-const styles = StyleSheet.create({
-  field: { height: 46, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431', justifyContent: 'center' },
-  fieldText: { color: '#F4F4F5', fontSize: 14, fontWeight: '600' },
+const useStyles = themedStyles((colors) => ({
+  field: { height: 46, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' },
+  fieldText: { color: colors.text, fontSize: 14, fontWeight: '600' },
   iosPicker: { alignSelf: 'flex-start' },
-});
+}));

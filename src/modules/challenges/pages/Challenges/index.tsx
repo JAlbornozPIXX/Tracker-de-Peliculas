@@ -1,10 +1,11 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, Pressable, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyNotice } from '@/components/empty-notice';
 import { HomeBackButton } from '@/components/home-back-button';
+import { ModalBackdrop } from '@/components/modal-backdrop';
 import { ProgressBar } from '@/components/progress-bar';
 import { useAuth } from '@/modules/auth/context/AuthContext';
 import { deleteChallenge, extendChallenge, getChallenges } from '@/modules/challenges/api/challenges';
@@ -25,18 +26,14 @@ import { getDistinctGenres } from '@/modules/movies/api/movies';
 import { DateField } from '@/modules/movies/components/date-field';
 import { formatViewDate, toLocalDateString } from '@/modules/movies/utils/view-date';
 import { getViewRecords } from '@/modules/stats/api/stats';
+import { themedStyles, useThemeColors } from '@/theme';
+import { announce } from '@/utils/accessibility';
 import { errorMessage, showAlert } from '@/utils/alert';
 
 const MAX_DATE = '2099-12-31';
 
 // En curso arriba; después lo que pide acción (vencidos) y al final lo cumplido.
 const STATUS_ORDER: Record<ChallengeStatus, number> = { active: 0, expired: 1, completed: 2 };
-
-const STATUS_COLORS: Record<ChallengeStatus, { text: string; background: string; border: string }> = {
-  active: { text: '#D78CFF', background: 'rgba(185,77,255,0.12)', border: '#6B2C8F' },
-  completed: { text: '#4ADE80', background: 'rgba(74,222,128,0.1)', border: '#166534' },
-  expired: { text: '#F87171', background: 'rgba(248,113,113,0.1)', border: '#7F1D1D' },
-};
 
 type ChallengeProgress = { challenge: Challenge; count: number; status: ChallengeStatus };
 
@@ -72,15 +69,18 @@ function ChallengeCard({
   onDelete: () => void;
 }) {
   const { challenge, count, status } = progress;
-  const colors = STATUS_COLORS[status];
+  const styles = useStyles();
+  const statusColors = useThemeColors().status[status];
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   return (
     <View style={styles.card}>
       <View style={styles.cardHeader}>
-        <Text style={styles.cardTitle}>{challenge.title}</Text>
-        <View style={[styles.statusPill, { backgroundColor: colors.background, borderColor: colors.border }]}>
-          <Text style={[styles.statusText, { color: colors.text }]}>{CHALLENGE_STATUS_LABELS[status]}</Text>
+        <Text accessibilityRole="header" style={styles.cardTitle}>
+          {challenge.title}
+        </Text>
+        <View style={[styles.statusPill, { backgroundColor: statusColors.background, borderColor: statusColors.border }]}>
+          <Text style={[styles.statusText, { color: statusColors.text }]}>{CHALLENGE_STATUS_LABELS[status]}</Text>
         </View>
       </View>
       <Text style={styles.cardMeta}>
@@ -107,7 +107,11 @@ function ChallengeCard({
         {confirmingDelete ? (
           <View style={styles.confirmRow}>
             <Text style={styles.confirmText}>¿Eliminar?</Text>
-            <Pressable accessibilityRole="button" onPress={() => setConfirmingDelete(false)} hitSlop={8}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="No, conservar el reto"
+              onPress={() => setConfirmingDelete(false)}
+              hitSlop={8}>
               <Text style={styles.linkText}>No</Text>
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel="Sí, eliminar el reto" onPress={onDelete} hitSlop={8}>
@@ -132,6 +136,8 @@ export default function Challenges() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const userId = session?.user.id;
+  const styles = useStyles();
+  const colors = useThemeColors();
   const today = toLocalDateString(new Date());
 
   const [loading, setLoading] = useState(true);
@@ -245,6 +251,7 @@ export default function Challenges() {
       return;
     }
     setExtending(null);
+    announce('Plazo ampliado');
     reload();
   }
 
@@ -255,12 +262,13 @@ export default function Challenges() {
       return;
     }
     setChallenges((current) => current.filter((item) => item.id !== challengeId));
+    announce('Reto eliminado');
   }
 
   if (loading) {
     return (
       <View style={styles.loadingScreen}>
-        <ActivityIndicator color="#B94DFF" size="large" />
+        <ActivityIndicator accessibilityLabel="Cargando tus retos" color={colors.accent} size="large" />
       </View>
     );
   }
@@ -270,7 +278,9 @@ export default function Challenges() {
       <View style={styles.header}>
         <HomeBackButton />
         <View style={styles.headerText}>
-          <Text style={styles.title}>Retos</Text>
+          <Text accessibilityRole="header" style={styles.title}>
+            Retos
+          </Text>
           <Text style={styles.count}>{plural(challenges.length, 'reto', 'retos')}</Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Crear reto" onPress={openNewChallenge} style={styles.newButton}>
@@ -325,15 +335,12 @@ export default function Challenges() {
         onRequestClose={() => {
           if (!savingExtension) setExtending(null);
         }}>
-        <Pressable
-          accessibilityLabel="Cerrar"
-          disabled={savingExtension}
-          onPress={() => setExtending(null)}
-          style={styles.backdrop}
-        />
+        <ModalBackdrop disabled={savingExtension} onPress={() => setExtending(null)} />
         {extending && (
           <View style={[styles.dialog, { top: insets.top + 110 }]}>
-            <Text style={styles.dialogTitle}>Ampliar plazo</Text>
+            <Text accessibilityRole="header" style={styles.dialogTitle}>
+              Ampliar plazo
+            </Text>
             <Text style={styles.dialogCopy}>
               “{extending.title}” terminaba el {formatViewDate(extending.endsOn)}. Elige la nueva fecha de término.
             </Text>
@@ -349,7 +356,7 @@ export default function Challenges() {
               />
             </View>
             {extendError && (
-              <Text accessibilityRole="alert" style={styles.errorText}>
+              <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={styles.errorText}>
                 {extendError}
               </Text>
             )}
@@ -378,44 +385,43 @@ export default function Challenges() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#0B0B0F' },
-  loadingScreen: { flex: 1, backgroundColor: '#0B0B0F', justifyContent: 'center', alignItems: 'center' },
+const useStyles = themedStyles((colors) => ({
+  safeArea: { flex: 1, backgroundColor: colors.background },
+  loadingScreen: { flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14 },
   headerText: { flex: 1 },
-  title: { color: '#F4F4F5', fontSize: 21, fontWeight: '800' },
-  count: { color: '#7D7382', fontSize: 12, marginTop: 2 },
-  newButton: { height: 38, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#A83BDD', alignItems: 'center', justifyContent: 'center' },
-  newButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  title: { color: colors.text, fontSize: 21, fontWeight: '800' },
+  count: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
+  newButton: { height: 38, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.accentFill, alignItems: 'center', justifyContent: 'center' },
+  newButtonText: { color: colors.onAccent, fontSize: 13, fontWeight: '800' },
   listContent: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 4 },
   separator: { height: 14 },
-  card: { padding: 16, borderRadius: 18, backgroundColor: '#15131A', borderWidth: 1, borderColor: '#27222D' },
+  card: { padding: 16, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderSubtle },
   cardHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
-  cardTitle: { flex: 1, color: '#F4F4F5', fontSize: 17, lineHeight: 22, fontWeight: '800' },
+  cardTitle: { flex: 1, color: colors.text, fontSize: 17, lineHeight: 22, fontWeight: '800' },
   statusPill: { paddingVertical: 4, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1 },
   statusText: { fontSize: 11, fontWeight: '800' },
-  cardMeta: { color: '#81788A', fontSize: 12, marginTop: 6 },
+  cardMeta: { color: colors.textMuted, fontSize: 12, marginTop: 6 },
   cardProgress: { marginTop: 14 },
-  cardDetail: { color: '#A1A1AA', fontSize: 12, marginTop: 8 },
+  cardDetail: { color: colors.textSecondary, fontSize: 12, marginTop: 8 },
   cardActions: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 },
   actionSpacer: { flex: 1 },
-  actionButton: { paddingVertical: 9, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: '#292431' },
-  actionText: { color: '#D5D0D8', fontSize: 13, fontWeight: '700' },
-  actionPrimary: { backgroundColor: '#A83BDD', borderColor: '#A83BDD' },
-  actionPrimaryText: { color: '#FFFFFF' },
+  actionButton: { paddingVertical: 9, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.border },
+  actionText: { color: colors.textSoft, fontSize: 13, fontWeight: '700' },
+  actionPrimary: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
+  actionPrimaryText: { color: colors.onAccent },
   confirmRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  confirmText: { color: '#A1A1AA', fontSize: 12, fontWeight: '600' },
-  linkText: { color: '#7D7382', fontSize: 12, fontWeight: '700' },
-  dangerText: { color: '#F87171' },
-  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.6)' },
-  dialog: { position: 'absolute', left: 24, right: 24, padding: 18, borderRadius: 18, backgroundColor: '#1C1822', borderWidth: 1, borderColor: '#292431' },
-  dialogTitle: { color: '#F4F4F5', fontSize: 17, fontWeight: '800' },
-  dialogCopy: { color: '#A1A1AA', fontSize: 13, lineHeight: 19, marginTop: 8 },
+  confirmText: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
+  linkText: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
+  dangerText: { color: colors.danger },
+  dialog: { position: 'absolute', left: 24, right: 24, padding: 18, borderRadius: 18, backgroundColor: colors.overlay, borderWidth: 1, borderColor: colors.border },
+  dialogTitle: { color: colors.text, fontSize: 17, fontWeight: '800' },
+  dialogCopy: { color: colors.textSecondary, fontSize: 13, lineHeight: 19, marginTop: 8 },
   dialogField: { marginTop: 14 },
-  errorText: { color: '#F87171', fontSize: 13, fontWeight: '600', marginTop: 12 },
+  errorText: { color: colors.danger, fontSize: 13, fontWeight: '600', marginTop: 12 },
   dialogActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 18 },
-  dialogButton: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: '#292431' },
-  dialogButtonText: { color: '#D5D0D8', fontSize: 13, fontWeight: '700' },
-  dialogButtonPrimary: { backgroundColor: '#A83BDD', borderColor: '#A83BDD' },
-  dialogButtonPrimaryText: { color: '#FFFFFF' },
-});
+  dialogButton: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: colors.border },
+  dialogButtonText: { color: colors.textSoft, fontSize: 13, fontWeight: '700' },
+  dialogButtonPrimary: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
+  dialogButtonPrimaryText: { color: colors.onAccent },
+}));

@@ -1,5 +1,5 @@
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Keyboard,
@@ -9,7 +9,6 @@ import {
   Pressable,
   ScrollView,
   ScrollViewInstance,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -48,6 +47,8 @@ import {
   withPendingReactions,
   withPendingUserMovie,
 } from '@/modules/sync/queue';
+import { themedStyles, useThemeColors } from '@/theme';
+import { inputLabel } from '@/utils/accessibility';
 import { confirmUnsavedChanges, errorMessage, showAlert } from '@/utils/alert';
 
 const NOTES_MAX = 2000;
@@ -112,6 +113,9 @@ export default function MovieDetail() {
   const router = useRouter();
   const { session } = useAuth();
   const userId = session?.user.id;
+  const styles = useStyles();
+  const colors = useThemeColors();
+  const noteLabelId = useId();
 
   const [loading, setLoading] = useState(true);
   const [movie, setMovie] = useState<MovieView | null>(null);
@@ -313,7 +317,7 @@ export default function MovieDetail() {
   if (loading) {
     return (
       <View style={styles.loadingScreen}>
-        <ActivityIndicator color="#B94DFF" size="large" />
+        <ActivityIndicator accessibilityLabel="Cargando la ficha" color={colors.accent} size="large" />
       </View>
     );
   }
@@ -340,7 +344,12 @@ export default function MovieDetail() {
           maintainVisibleContentPosition={KEEP_VISIBLE_CONTENT}
           onLayout={handleViewportLayout}>
           <View style={styles.headerRow}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={() => router.back()} style={styles.backButton}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Volver"
+              hitSlop={6}
+              onPress={() => router.back()}
+              style={styles.backButton}>
               <Text style={styles.backIcon}>‹</Text>
             </Pressable>
             {/* En la fila del botón, de alto fijo: aparecer o irse no mueve la ficha. */}
@@ -355,9 +364,21 @@ export default function MovieDetail() {
           <View style={styles.posterWrap}>
             <GoldenPoster posterUrl={movie.posterUrl} title={movie.title} rating={draft.rating} size={180} />
           </View>
-          <Text style={styles.title}>{movie.title}</Text>
+          <Text accessibilityRole="header" style={styles.title}>
+            {movie.title}
+          </Text>
           {movie.overview && <Text style={styles.overview}>{movie.overview}</Text>}
-          <View style={styles.metaRow}>
+          <View
+            accessible={movie.genres.length > 0 || movie.year != null || movie.durationMinutes != null}
+            screenReaderFocusable
+            accessibilityLabel={[
+              ...movie.genres,
+              movie.year,
+              movie.durationMinutes != null && `${movie.durationMinutes} minutos`,
+            ]
+              .filter(Boolean)
+              .join(', ')}
+            style={styles.metaRow}>
             {movie.genres.map((g) => (
               <View key={g} style={styles.genrePill}>
                 <Text style={styles.genrePillText}>{g}</Text>
@@ -367,13 +388,19 @@ export default function MovieDetail() {
             {movie.durationMinutes != null && <Text style={styles.durationText}>{movie.durationMinutes} min</Text>}
           </View>
 
-          <Text style={styles.sectionLabel}>Estado</Text>
+          <Text accessibilityRole="header" style={styles.sectionLabel}>
+            Estado
+          </Text>
           <StatusPicker value={draft.status} onChange={(status) => updateDraft((current) => ({ ...current, status }))} />
 
-          <Text style={styles.sectionLabel}>Vistas</Text>
+          <Text accessibilityRole="header" style={styles.sectionLabel}>
+            Vistas
+          </Text>
           <ViewsSection views={views} onAdd={handleAddView} onDelete={removeView} />
 
-          <Text style={styles.sectionLabel}>Calificación</Text>
+          <Text accessibilityRole="header" style={styles.sectionLabel}>
+            Calificación
+          </Text>
           <View style={styles.ratingRow}>
             <StarRatingInput value={draft.rating} onChange={(rating) => updateDraft((current) => rateDraft(current, rating))} />
             <ReactionPicker
@@ -394,7 +421,9 @@ export default function MovieDetail() {
               onLayout={(event) => {
                 noteY.current = event.nativeEvent.layout.y;
               }}>
-              <Text style={styles.sectionLabel}>Nota privada</Text>
+              <Text nativeID={noteLabelId} accessibilityRole="header" style={styles.sectionLabel}>
+                Nota privada
+              </Text>
               <TextInput
                 value={draft.notes}
                 onChangeText={(notes) => updateDraft((current) => ({ ...current, notes }))}
@@ -406,9 +435,9 @@ export default function MovieDetail() {
                 onBlur={() => setNoteFocused(false)}
                 multiline
                 maxLength={NOTES_MAX}
-                accessibilityLabel="Nota privada"
+                {...inputLabel('Nota privada', { value: draft.notes, labelId: noteLabelId })}
                 placeholder="Solo tú puedes leer esta nota…"
-                placeholderTextColor="#7D7382"
+                placeholderTextColor={colors.placeholder}
                 style={styles.noteInput}
               />
               <View style={styles.noteFooter}>
@@ -424,7 +453,9 @@ export default function MovieDetail() {
             </View>
           )}
 
-          <Text style={styles.sectionLabel}>Listas</Text>
+          <Text accessibilityRole="header" style={styles.sectionLabel}>
+            Listas
+          </Text>
           <MovieListsPicker
             selectedIds={draft.listIds}
             onToggle={(listId) => updateDraft((current) => ({ ...current, listIds: toggleId(current.listIds, listId) }))}
@@ -433,7 +464,7 @@ export default function MovieDetail() {
           <View style={styles.saveSection}>
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ disabled: saveDisabled }}
+              accessibilityState={{ disabled: saveDisabled, busy: saving }}
               disabled={saveDisabled}
               onPress={handleSave}
               style={[styles.saveButton, saveDisabled && styles.saveButtonDisabled]}>
@@ -449,38 +480,38 @@ export default function MovieDetail() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#0B0B0F' },
+const useStyles = themedStyles((colors) => ({
+  safeArea: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  loadingScreen: { flex: 1, backgroundColor: '#0B0B0F', justifyContent: 'center', alignItems: 'center' },
+  loadingScreen: { flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' },
   content: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 48, gap: 6 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  backButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431', alignItems: 'center', justifyContent: 'center' },
-  backIcon: { color: '#F4F4F5', fontSize: 22, lineHeight: 22 },
+  backButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  backIcon: { color: colors.text, fontSize: 22, lineHeight: 22 },
   posterWrap: { alignSelf: 'center', marginBottom: 14 },
-  title: { color: '#F4F4F5', fontSize: 23, fontWeight: '800' },
-  overview: { color: '#A1A1AA', fontSize: 14, lineHeight: 20, marginTop: 6 },
+  title: { color: colors.text, fontSize: 23, fontWeight: '800' },
+  overview: { color: colors.textSecondary, fontSize: 14, lineHeight: 20, marginTop: 6 },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, marginBottom: 18, alignItems: 'center' },
-  genrePill: { backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431', borderRadius: 10, paddingVertical: 4, paddingHorizontal: 10 },
-  genrePillText: { color: '#D78CFF', fontSize: 12, fontWeight: '700' },
-  durationText: { color: '#81788A', fontSize: 12 },
-  pendingPill: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 12, backgroundColor: 'rgba(251,191,36,0.1)', borderWidth: 1, borderColor: '#A16207' },
-  pendingDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#FBBF24' },
-  pendingText: { color: '#FCD34D', fontSize: 12, fontWeight: '700' },
-  sectionLabel: { color: '#F4F4F5', fontSize: 16, fontWeight: '800', marginTop: 18, marginBottom: 10 },
+  genrePill: { backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingVertical: 4, paddingHorizontal: 10 },
+  genrePillText: { color: colors.accentText, fontSize: 12, fontWeight: '700' },
+  durationText: { color: colors.textMuted, fontSize: 12 },
+  pendingPill: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 12, backgroundColor: colors.pendingSurface, borderWidth: 1, borderColor: colors.pendingBorder },
+  pendingDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.pendingDot },
+  pendingText: { color: colors.pendingText, fontSize: 12, fontWeight: '700' },
+  sectionLabel: { color: colors.text, fontSize: 16, fontWeight: '800', marginTop: 18, marginBottom: 10 },
   ratingRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 10 },
-  emptyPanel: { backgroundColor: '#15131A', borderRadius: 15, borderWidth: 1, borderColor: '#27222D', padding: 16 },
-  emptyCopy: { color: '#8F8795', fontSize: 13, lineHeight: 19 },
+  emptyPanel: { backgroundColor: colors.surface, borderRadius: 15, borderWidth: 1, borderColor: colors.borderSubtle, padding: 16 },
+  emptyCopy: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
   noteBlock: { gap: 6 },
   // Con tope de alto la nota larga se desplaza por dentro y el cursor queda a la vista.
-  noteInput: { minHeight: 120, maxHeight: 220, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431', borderRadius: 14, padding: 14, color: '#F4F4F5', fontSize: 14, textAlignVertical: 'top' },
+  noteInput: { minHeight: 120, maxHeight: 220, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 14, color: colors.text, fontSize: 14, textAlignVertical: 'top' },
   // Alto fijo: el botón Listo aparece sin mover lo de abajo.
   noteFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 22, marginTop: 6 },
-  noteCounter: { color: '#7D7382', fontSize: 11 },
-  doneText: { color: '#D78CFF', fontSize: 13, fontWeight: '800' },
+  noteCounter: { color: colors.textMuted, fontSize: 11 },
+  doneText: { color: colors.accentText, fontSize: 13, fontWeight: '800' },
   saveSection: { marginTop: 28, gap: 10 },
-  saveButton: { alignItems: 'center', paddingVertical: 15, borderRadius: 14, backgroundColor: '#A83BDD' },
-  saveButtonDisabled: { opacity: 0.4 },
-  saveButtonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
-  saveNotice: { color: '#A1A1AA', fontSize: 12, lineHeight: 18, minHeight: 18, textAlign: 'center' },
-});
+  saveButton: { alignItems: 'center', paddingVertical: 15, borderRadius: 14, backgroundColor: colors.accentFill },
+  saveButtonDisabled: { opacity: colors.disabledOpacity },
+  saveButtonText: { color: colors.onAccent, fontSize: 15, fontWeight: '800' },
+  saveNotice: { color: colors.textSecondary, fontSize: 12, lineHeight: 18, minHeight: 18, textAlign: 'center' },
+}));

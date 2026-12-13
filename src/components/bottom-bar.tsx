@@ -1,7 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { themedStyles } from '@/theme';
 
 export type BottomBarTab = 'home' | 'search' | 'lists' | 'profile';
 
@@ -20,6 +22,7 @@ const TABS: { key: BottomBarTab; icon: string; label: string }[] = [
 
 export function BottomBar({ active }: { active: BottomBarTab }) {
   const router = useRouter();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const [keyboardVisible, setKeyboardVisible] = useState(false);
 
@@ -51,7 +54,7 @@ export function BottomBar({ active }: { active: BottomBarTab }) {
   if (keyboardVisible) return null;
 
   return (
-    <View style={[styles.bottomBar, { bottom: Math.max(insets.bottom + 12, 18) }]}>
+    <View accessibilityRole="tablist" style={[styles.bottomBar, { bottom: Math.max(insets.bottom + 12, 18) }]}>
       {TABS.map((tab) => {
         const isActive = tab.key === active;
         return (
@@ -71,11 +74,11 @@ export function BottomBar({ active }: { active: BottomBarTab }) {
   );
 }
 
-const styles = StyleSheet.create({
-  bottomBar: { position: 'absolute', left: 18, right: 18, bottom: 18, height: 70, borderRadius: 28, backgroundColor: '#29262F', borderWidth: 1, borderColor: '#47414D', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 8 },
-  tab: { alignItems: 'center', justifyContent: 'center', minWidth: 62, gap: 4 },
-  activeTab: { backgroundColor: '#403B47', borderRadius: 22, paddingVertical: 8, paddingHorizontal: 13 },
-  tabIcon: { color: '#D5D0D8', fontSize: 20, lineHeight: 21 },
-  tabText: { color: '#D5D0D8', fontSize: 10, fontWeight: '600' },
-  activeTabText: { color: '#B94DFF', fontSize: 10, fontWeight: '800' },
-});
+const useStyles = themedStyles((colors) => ({
+  bottomBar: { position: 'absolute', left: 18, right: 18, bottom: 18, height: 70, borderRadius: 28, backgroundColor: colors.bar, borderWidth: 1, borderColor: colors.borderStrong, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 8 },
+  tab: { alignItems: 'center', justifyContent: 'center', minWidth: 62, minHeight: 48, gap: 4 },
+  activeTab: { backgroundColor: colors.active, borderRadius: 22, paddingVertical: 8, paddingHorizontal: 13 },
+  tabIcon: { color: colors.textSoft, fontSize: 20, lineHeight: 21 },
+  tabText: { color: colors.textSoft, fontSize: 10, fontWeight: '600' },
+  activeTabText: { color: colors.accentText, fontSize: 10, fontWeight: '800' },
+}));

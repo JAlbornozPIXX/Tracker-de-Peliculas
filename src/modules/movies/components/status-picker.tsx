@@ -1,8 +1,11 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { STATUS_OPTIONS, StatusKey } from '@/modules/movies/constants/status';
+import { themedStyles } from '@/theme';
 
 export function StatusPicker({ value, onChange }: { value: StatusKey | null; onChange: (next: StatusKey) => void }) {
+  const styles = useStyles();
+
   return (
     <View style={styles.wrap}>
       {STATUS_OPTIONS.map((option) => {
@@ -12,6 +15,7 @@ export function StatusPicker({ value, onChange }: { value: StatusKey | null; onC
             key={option.key}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
+            hitSlop={4}
             onPress={() => onChange(option.key)}
             style={[styles.chip, active && styles.chipActive]}>
             <Text style={[styles.chipText, active && styles.chipTextActive]}>{option.label}</Text>
@@ -22,10 +26,10 @@ export function StatusPicker({ value, onChange }: { value: StatusKey | null; onC
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431' },
-  chipActive: { backgroundColor: '#403B47', borderColor: '#B94DFF' },
-  chipText: { color: '#A1A1AA', fontSize: 13, fontWeight: '600' },
-  chipTextActive: { color: '#F4F4F5', fontWeight: '800' },
-});
+  chip: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border },
+  chipActive: { backgroundColor: colors.active, borderColor: colors.accent },
+  chipText: { color: colors.textSecondary, fontSize: 13, fontWeight: '600' },
+  chipTextActive: { color: colors.text, fontWeight: '800' },
+}));

@@ -6,7 +6,6 @@ import {
   Keyboard,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   type TextInputInstance,
@@ -25,13 +24,24 @@ import {
   getMovieGenres,
   searchMovies,
 } from '@/modules/movies/api/tmdb';
+import { themedStyles, useThemeColors } from '@/theme';
+import { announce, inputLabel } from '@/utils/accessibility';
 
 const SEARCH_DEBOUNCE_MS = 400;
 const MIN_QUERY_LENGTH = 2;
 
+// Lo que TalkBack dice al llegar la primera página de una búsqueda.
+function resultsAnnouncement(count: number, totalPages: number): string {
+  if (count === 0) return 'Sin resultados';
+  if (totalPages > 1) return `Más de ${count} resultados`;
+  return count === 1 ? '1 resultado' : `${count} resultados`;
+}
+
 export default function Search() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const styles = useStyles();
+  const colors = useThemeColors();
   const inputRef = useRef<TextInputInstance>(null);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<MovieResult[]>([]);
@@ -107,6 +117,7 @@ export default function Search() {
         if (controller.signal.aborted) return;
         setResults(firstPage.results);
         setTotalPages(firstPage.totalPages);
+        announce(resultsAnnouncement(firstPage.results.length, firstPage.totalPages));
       })
       .catch((err: unknown) => {
         if (err instanceof Error && err.name === 'AbortError') {
@@ -114,11 +125,12 @@ export default function Search() {
         }
         setResults([]);
         // TheMovieDB caído no es lo mismo que «Sin resultados» (AC-36).
-        setError(
+        const failure =
           err instanceof TmdbError
             ? { message: err.message, canRetry: err.canRetry }
-            : { message: 'No se pudo completar la búsqueda. Intenta nuevamente.', canRetry: true }
-        );
+            : { message: 'No se pudo completar la búsqueda. Intenta nuevamente.', canRetry: true };
+        setError(failure);
+        announce(failure.message);
       })
       .finally(() => {
         if (!controller.signal.aborted) {
@@ -185,26 +197,29 @@ export default function Search() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Volver"
+          hitSlop={6}
           onPress={handleClose}
           style={styles.backButton}>
           <Text style={styles.backIcon}>‹</Text>
         </Pressable>
 
         <View style={styles.searchBox}>
-          <Text style={styles.searchIcon}>⌕</Text>
+          <Text accessibilityElementsHidden importantForAccessibility="no" style={styles.searchIcon}>
+            ⌕
+          </Text>
           <TextInput
             ref={inputRef}
             value={query}
             onChangeText={setQuery}
             placeholder="Buscar películas y series"
-            placeholderTextColor="#7D7382"
+            placeholderTextColor={colors.placeholder}
             style={styles.searchInput}
             autoCorrect={false}
             returnKeyType="search"
-            accessibilityLabel="Buscar películas y series"
+            {...inputLabel('Buscar películas y series', { value: query })}
           />
           {query.length > 0 && (
-            <Pressable accessibilityRole="button" accessibilityLabel="Borrar búsqueda" onPress={handleClear}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Borrar búsqueda" hitSlop={12} onPress={handleClear}>
               <Text style={styles.clearIcon}>✕</Text>
             </Pressable>
           )}
@@ -226,6 +241,7 @@ export default function Search() {
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
                   accessibilityLabel={`Categoría ${genre.name}`}
+                  hitSlop={4}
                   onPress={() =>
                     setSelectedGenreIds((current) =>
                       active ? current.filter((id) => id !== genre.id) : [...current, genre.id]
@@ -261,11 +277,22 @@ export default function Search() {
         onEndReached={handleLoadMore}
         onEndReachedThreshold={0.6}
         ListFooterComponent={
-          loadingMore ? <ActivityIndicator color="#B94DFF" style={styles.footerSpinner} /> : undefined
+          loadingMore ? (
+            <ActivityIndicator
+              accessibilityLabel="Cargando más resultados"
+              color={colors.accent}
+              style={styles.footerSpinner}
+            />
+          ) : undefined
         }
         ListEmptyComponent={
           loading ? (
-            <ActivityIndicator color="#B94DFF" size="large" style={styles.stateSpacing} />
+            <ActivityIndicator
+              accessibilityLabel="Buscando"
+              color={colors.accent}
+              size="large"
+              style={styles.stateSpacing}
+            />
           ) : error ? (
             <View style={styles.stateSpacing}>
               <Text style={[styles.stateText, styles.errorText]}>{error.message}</Text>
@@ -300,8 +327,8 @@ export default function Search() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#0B0B0F' },
+const useStyles = themedStyles((colors) => ({
+  safeArea: { flex: 1, backgroundColor: colors.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -314,13 +341,13 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#17151D',
+    backgroundColor: colors.input,
     borderWidth: 1,
-    borderColor: '#292431',
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backIcon: { color: '#F4F4F5', fontSize: 22, lineHeight: 22 },
+  backIcon: { color: colors.text, fontSize: 22, lineHeight: 22 },
   searchBox: {
     flex: 1,
     flexDirection: 'row',
@@ -329,24 +356,24 @@ const styles = StyleSheet.create({
     height: 46,
     paddingHorizontal: 14,
     borderRadius: 14,
-    backgroundColor: '#17151D',
+    backgroundColor: colors.input,
     borderWidth: 1,
-    borderColor: '#292431',
+    borderColor: colors.border,
   },
-  searchIcon: { color: '#D78CFF', fontSize: 17 },
-  searchInput: { flex: 1, height: '100%', color: '#F4F4F5', fontSize: 15 },
-  clearIcon: { color: '#7D7382', fontSize: 15, paddingLeft: 6 },
+  searchIcon: { color: colors.accentText, fontSize: 17 },
+  searchInput: { flex: 1, height: '100%', color: colors.text, fontSize: 15 },
+  clearIcon: { color: colors.textMuted, fontSize: 15, paddingLeft: 6 },
   listContent: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 40 },
   genreRow: { gap: 8, paddingHorizontal: 16, paddingBottom: 14 },
-  genreChip: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431' },
-  genreChipActive: { backgroundColor: '#403B47', borderColor: '#B94DFF' },
-  genreChipText: { color: '#A1A1AA', fontSize: 13, fontWeight: '600' },
-  genreChipTextActive: { color: '#F4F4F5', fontWeight: '800' },
+  genreChip: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border },
+  genreChipActive: { backgroundColor: colors.active, borderColor: colors.accent },
+  genreChipText: { color: colors.textSecondary, fontSize: 13, fontWeight: '600' },
+  genreChipTextActive: { color: colors.text, fontWeight: '800' },
   separator: { height: 12 },
   footerSpinner: { marginTop: 20 },
   stateSpacing: { marginTop: 60 },
-  stateText: { color: '#8F8795', fontSize: 14, textAlign: 'center', lineHeight: 20 },
-  errorText: { color: '#F87171' },
+  stateText: { color: colors.textMuted, fontSize: 14, textAlign: 'center', lineHeight: 20 },
+  errorText: { color: colors.danger },
   retryButton: {
     alignSelf: 'center',
     minWidth: 140,
@@ -356,7 +383,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingHorizontal: 18,
     borderRadius: 14,
-    backgroundColor: '#A83BDD',
+    backgroundColor: colors.accentFill,
   },
-  retryText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
-});
+  retryText: { color: colors.onAccent, fontSize: 14, fontWeight: '800' },
+}));

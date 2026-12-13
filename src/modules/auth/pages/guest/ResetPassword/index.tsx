@@ -5,7 +5,6 @@ import {
     KeyboardAvoidingView,
     Platform,
     ScrollView,
-    StyleSheet,
     Text,
     View,
 } from 'react-native';
@@ -15,12 +14,15 @@ import { AuthButton } from '@/modules/auth/components/auth-button';
 import { AuthTextField } from '@/modules/auth/components/auth-text-field';
 import { useAuth } from '@/modules/auth/context/AuthContext';
 import { validatePassword } from '@/modules/auth/utils/validators';
-import { Colors, FontSize, Spacing } from '@/theme';
+import { FontSize, Spacing, themedStyles, useThemeColors } from '@/theme';
+import { announce } from '@/utils/accessibility';
 import { showAlert } from '@/utils/alert';
 import { supabase } from '@/utils/supabase';
 
 export default function ResetPassword() {
   const router = useRouter();
+  const styles = useStyles();
+  const colors = useThemeColors();
   const { code } = useLocalSearchParams<{ code?: string }>();
   const { setPasswordRecovery } = useAuth();
   const [exchangeStatus, setExchangeStatus] = useState<'validating' | 'ready' | 'error'>('validating');
@@ -54,7 +56,10 @@ export default function ResetPassword() {
     const confirmError =
       password !== confirmPassword ? 'Las contraseñas no coinciden' : undefined;
     setErrors({ password: passwordError, confirmPassword: confirmError });
-    if (passwordError || confirmError) return;
+    if (passwordError || confirmError) {
+      announce([passwordError, confirmError].filter(Boolean).join('. '));
+      return;
+    }
 
     setIsSubmitting(true);
     const { error } = await supabase.auth.updateUser({ password });
@@ -73,7 +78,7 @@ export default function ResetPassword() {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.centered}>
-          <ActivityIndicator color={Colors.primary} size="large" />
+          <ActivityIndicator accessibilityLabel="Validando el enlace" color={colors.accent} size="large" />
         </View>
       </SafeAreaView>
     );
@@ -83,7 +88,7 @@ export default function ResetPassword() {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.centered}>
-          <Text style={styles.title}>Enlace inválido o expirado</Text>
+          <Text accessibilityRole="header" style={styles.title}>Enlace inválido o expirado</Text>
           <Text style={styles.subtitle}>
             Solicita un nuevo enlace de recuperación desde la pantalla de inicio de sesión.
           </Text>
@@ -102,7 +107,7 @@ export default function ResetPassword() {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
-            <Text style={styles.title}>Nueva contraseña</Text>
+            <Text accessibilityRole="header" style={styles.title}>Nueva contraseña</Text>
             <Text style={styles.subtitle}>Elige una nueva contraseña para tu cuenta.</Text>
           </View>
 
@@ -140,8 +145,8 @@ export default function ResetPassword() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: Colors.background },
+const useStyles = themedStyles((colors) => ({
+  safeArea: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   centered: {
     flex: 1,
@@ -158,11 +163,11 @@ const styles = StyleSheet.create({
   },
   header: { gap: Spacing.xs },
   title: {
-    color: Colors.textPrimary,
+    color: colors.text,
     fontSize: FontSize.xxl,
     fontWeight: '700',
     textAlign: 'center',
   },
-  subtitle: { color: Colors.textSecondary, fontSize: FontSize.md, textAlign: 'center' },
+  subtitle: { color: colors.textSecondary, fontSize: FontSize.md, textAlign: 'center' },
   form: { gap: Spacing.md },
-});
+}));

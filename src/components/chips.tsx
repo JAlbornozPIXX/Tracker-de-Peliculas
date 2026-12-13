@@ -1,6 +1,8 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
-export type ChipOption<K> = { key: K; label: string };
+import { themedStyles } from '@/theme';
+
+export type ChipOption<K> = { key: K; label: string; accessibilityLabel?: string };
 
 /**
  * Fila de chips de selección única. Con scroll la fila se desliza en
@@ -17,14 +19,16 @@ export function Chips<K extends string | number | null>({
   onChange: (next: K) => void;
   scroll?: boolean;
 }) {
+  const styles = useStyles();
   const chips = options.map((option) => {
     const selected = option.key === value;
     return (
       <Pressable
         key={String(option.key)}
         accessibilityRole="radio"
-        accessibilityState={{ selected }}
-        accessibilityLabel={option.label}
+        accessibilityState={{ checked: selected }}
+        accessibilityLabel={option.accessibilityLabel ?? option.label}
+        hitSlop={4}
         onPress={() => onChange(option.key)}
         style={[styles.chip, selected && styles.chipActive]}>
         <Text style={[styles.chipText, selected && styles.chipTextActive]}>{option.label}</Text>
@@ -65,6 +69,7 @@ export function ToggleChips<K extends string | number>({
   onChange: (next: K[]) => void;
   max?: number;
 }) {
+  const styles = useStyles();
   const full = max != null && values.length >= max;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
@@ -76,8 +81,9 @@ export function ToggleChips<K extends string | number>({
             key={String(option.key)}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: selected, disabled }}
-            accessibilityLabel={option.label}
+            accessibilityLabel={option.accessibilityLabel ?? option.label}
             disabled={disabled}
+            hitSlop={4}
             onPress={() => onChange(selected ? values.filter((v) => v !== option.key) : [...values, option.key])}
             style={[styles.chip, selected && styles.chipActive, disabled && styles.chipDisabled]}>
             <Text style={[styles.chipText, selected && styles.chipTextActive]}>{option.label}</Text>
@@ -88,12 +94,12 @@ export function ToggleChips<K extends string | number>({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   chipDisabled: { opacity: 0.4 },
   row: { gap: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingVertical: 9, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431' },
-  chipActive: { backgroundColor: '#403B47', borderColor: '#B94DFF' },
-  chipText: { color: '#A1A1AA', fontSize: 13, fontWeight: '600' },
-  chipTextActive: { color: '#F4F4F5', fontWeight: '800' },
-});
+  chip: { paddingVertical: 9, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border },
+  chipActive: { backgroundColor: colors.active, borderColor: colors.accent },
+  chipText: { color: colors.textSecondary, fontSize: 13, fontWeight: '600' },
+  chipTextActive: { color: colors.text, fontWeight: '800' },
+}));

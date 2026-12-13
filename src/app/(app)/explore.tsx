@@ -5,7 +5,6 @@ import {
   FlatList,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
@@ -20,8 +19,10 @@ import type { TrackedMovie } from '@/modules/movies/api/user-movies';
 import { useUserMovies } from '@/modules/movies/hooks/use-user-movies';
 import { getProfile } from '@/modules/profile/api/profile';
 import { ProfileAvatar } from '@/modules/profile/components/profile-avatar';
+import { formatRating } from '@/modules/stats/utils/format';
 import { getShamePile } from '@/modules/watchlist/api/shame';
 import { SHAME_MIN_DAYS } from '@/modules/watchlist/utils/shame';
+import { themedStyles, useThemeColors } from '@/theme';
 import { errorMessage, showAlert } from '@/utils/alert';
 
 type Movie = {
@@ -45,10 +46,16 @@ function MovieCard({
   compact?: boolean;
   onPress?: () => void;
 }) {
+  const styles = useStyles();
   const width = compact ? COMPACT_CARD_WIDTH : CARD_WIDTH;
+  const stars = rating != null ? `, calificada con ${formatRating(rating)} estrellas` : '';
   return (
-    <Pressable onPress={onPress} style={{ width }}>
-      <GoldenPoster posterUrl={movie.poster_url} title={movie.title} rating={rating} size={width} />
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${movie.title}, película${stars}`}
+      onPress={onPress}
+      style={{ width }}>
+      <GoldenPoster posterUrl={movie.poster_url} title={movie.title} rating={rating} size={width} decorative />
       <Text numberOfLines={2} style={styles.movieTitle}>
         {movie.title}
       </Text>
@@ -58,6 +65,7 @@ function MovieCard({
 }
 
 function SearchBar({ onPress }: { onPress: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -82,6 +90,7 @@ const QUICK_ACCESS = [
 ] as const;
 
 function QuickAccess({ onOpen }: { onOpen: (href: (typeof QUICK_ACCESS)[number]['href']) => void }) {
+  const styles = useStyles();
   return (
     <View style={styles.quickGrid}>
       {QUICK_ACCESS.map((item) => (
@@ -102,10 +111,12 @@ function QuickAccess({ onOpen }: { onOpen: (href: (typeof QUICK_ACCESS)[number][
 }
 
 function ShameBanner({ count, onPress }: { count: number; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${count} películas en la pila de la vergüenza`}
+      accessibilityLabel={`${count === 1 ? '1 película' : `${count} películas`} en la pila de la vergüenza`}
+      accessibilityHint="Abre el repaso de las que llevan tiempo pendientes"
       onPress={onPress}
       style={styles.shameBanner}>
       <Text style={styles.shameIcon}>⏳</Text>
@@ -122,10 +133,16 @@ function ShameBanner({ count, onPress }: { count: number; onPress: () => void })
 
 // Decidir rápido (N-03): con pendientes, la Ruleta se ofrece justo después.
 function RouletteCard({ pending, onPress }: { pending: number; onPress: () => void }) {
+  const styles = useStyles();
+  const copy =
+    pending > 0
+      ? `Tienes ${pending === 1 ? '1 título' : `${pending} títulos`} para ver. Gira la Ruleta y decide en segundos.`
+      : 'Gira la Ruleta y deja que el azar elija por ti.';
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Abrir la Ruleta para elegir qué ver"
+      accessibilityHint={copy}
       onPress={onPress}
       style={({ pressed }) => [styles.rouletteCard, pressed && styles.rouletteCardPressed]}>
       <View style={styles.rouletteIconWrap}>
@@ -133,11 +150,7 @@ function RouletteCard({ pending, onPress }: { pending: number; onPress: () => vo
       </View>
       <View style={styles.rouletteText}>
         <Text style={styles.rouletteTitle}>¿No sabes qué ver?</Text>
-        <Text style={styles.rouletteCopy}>
-          {pending > 0
-            ? `Tienes ${pending === 1 ? '1 título' : `${pending} títulos`} para ver. Gira la Ruleta y decide en segundos.`
-            : 'Gira la Ruleta y deja que el azar elija por ti.'}
-        </Text>
+        <Text style={styles.rouletteCopy}>{copy}</Text>
       </View>
       <Text style={styles.rouletteArrow}>›</Text>
     </Pressable>
@@ -153,9 +166,12 @@ function firstName(label: string): string {
 
 // Usuario nuevo, sin títulos: en vez de secciones vacías, un solo llamado a buscar (AC-38).
 function WelcomePanel({ onSearch }: { onSearch: () => void }) {
+  const styles = useStyles();
   return (
     <View style={styles.welcome}>
-      <Text style={styles.welcomeTitle}>Busca tu primera película</Text>
+      <Text accessibilityRole="header" style={styles.welcomeTitle}>
+        Busca tu primera película
+      </Text>
       <Text style={styles.emptyCopy}>
         Encuéntrala en TheMovieDB, márcala como Viendo o Ver más tarde y aparecerá aquí.
       </Text>
@@ -167,9 +183,12 @@ function WelcomePanel({ onSearch }: { onSearch: () => void }) {
 }
 
 function SectionTitle({ title, count }: { title: string; count?: number }) {
+  const styles = useStyles();
   return (
     <View style={styles.sectionTitleRow}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>
+        {title}
+      </Text>
       {count !== undefined && <Text style={styles.sectionCount}>{count} títulos</Text>}
     </View>
   );
@@ -190,6 +209,7 @@ function TrackedSection({
   emptyCopy: string;
   onOpen: (movieId: number) => void;
 }) {
+  const styles = useStyles();
   return (
     <View accessibilityLabel={`${title}, ${items.length === 1 ? '1 título' : `${items.length} títulos`}`}>
       <SectionTitle title={title} count={items.length} />
@@ -220,6 +240,8 @@ function TrackedSection({
 export default function ExploreScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const styles = useStyles();
+  const colors = useThemeColors();
   // La sesión guardada: no depende de la red, así Inicio carga lo que pueda sin conexión.
   const { session } = useAuth();
   const userId = session?.user.id;
@@ -287,7 +309,7 @@ export default function ExploreScreen() {
   if (loading || (userId != null && !userMovies.loaded)) {
     return (
       <View style={styles.loadingScreen}>
-        <ActivityIndicator color="#B94DFF" size="large" />
+        <ActivityIndicator accessibilityLabel="Cargando" color={colors.accent} size="large" />
         <Text style={styles.loadingText}>Preparando tu cartelera</Text>
       </View>
     );
@@ -302,7 +324,9 @@ export default function ExploreScreen() {
         <View style={styles.topBar}>
           <View>
             <Text style={styles.eyebrow}>CINE-TECA</Text>
-            <Text style={styles.greeting}>{name ? `Hola, ${name}` : 'Tu espacio de cine'}</Text>
+            <Text accessibilityRole="header" style={styles.greeting}>
+              {name ? `Hola, ${name}` : 'Tu espacio de cine'}
+            </Text>
             <Text style={styles.subGreeting}>¿Qué vemos hoy?</Text>
           </View>
           <ProfileAvatar
@@ -379,48 +403,48 @@ export default function ExploreScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#0B0B0F' },
-  loadingScreen: { flex: 1, backgroundColor: '#0B0B0F', justifyContent: 'center', alignItems: 'center', gap: 14 },
-  loadingText: { color: '#A1A1AA', fontSize: 14 },
+const useStyles = themedStyles((colors) => ({
+  safeArea: { flex: 1, backgroundColor: colors.background },
+  loadingScreen: { flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center', gap: 14 },
+  loadingText: { color: colors.textSecondary, fontSize: 14 },
   content: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 120 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 22 },
-  eyebrow: { color: '#B94DFF', fontSize: 12, fontWeight: '800', letterSpacing: 2 },
-  greeting: { color: '#F4F4F5', fontSize: 23, fontWeight: '700', marginTop: 4 },
-  subGreeting: { color: '#8F8795', fontSize: 13, marginTop: 2 },
+  eyebrow: { color: colors.accent, fontSize: 12, fontWeight: '800', letterSpacing: 2 },
+  greeting: { color: colors.text, fontSize: 23, fontWeight: '700', marginTop: 4 },
+  subGreeting: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 22 },
-  quickTile: { flexBasis: '30%', flexGrow: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 14, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431' },
-  quickTilePressed: { backgroundColor: '#211D28' },
-  quickIcon: { color: '#D78CFF', fontSize: 18, lineHeight: 20 },
-  quickLabel: { color: '#D5D0D8', fontSize: 12, fontWeight: '700' },
-  shameBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: '#2A2112', borderWidth: 1, borderColor: '#5C4520', marginBottom: 22 },
+  quickTile: { flexBasis: '30%', flexGrow: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 14, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border },
+  quickTilePressed: { backgroundColor: colors.inputPressed },
+  quickIcon: { color: colors.accentText, fontSize: 18, lineHeight: 20 },
+  quickLabel: { color: colors.textSoft, fontSize: 12, fontWeight: '700' },
+  shameBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: colors.warningSurface, borderWidth: 1, borderColor: colors.warningBorder, marginBottom: 22 },
   shameIcon: { fontSize: 22 },
   shameText: { flex: 1 },
-  shameTitle: { color: '#F4F4F5', fontSize: 14, fontWeight: '800' },
-  shameCopy: { color: '#C9B48A', fontSize: 12, marginTop: 3 },
-  shameArrow: { color: '#E8B64C', fontSize: 24, lineHeight: 24 },
-  searchBar: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431', marginBottom: 22 },
-  searchBarIcon: { color: '#D78CFF', fontSize: 18 },
-  searchBarPlaceholder: { color: '#7D7382', fontSize: 14 },
+  shameTitle: { color: colors.text, fontSize: 14, fontWeight: '800' },
+  shameCopy: { color: colors.warningText, fontSize: 12, marginTop: 3 },
+  shameArrow: { color: colors.gold, fontSize: 24, lineHeight: 24 },
+  searchBar: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 48, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border, marginBottom: 22 },
+  searchBarIcon: { color: colors.accentText, fontSize: 18 },
+  searchBarPlaceholder: { color: colors.placeholder, fontSize: 14 },
   sectionTitleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 12, marginTop: 4 },
-  sectionTitle: { color: '#F4F4F5', fontSize: 21, fontWeight: '800' },
-  sectionCount: { color: '#7D7382', fontSize: 12 },
+  sectionTitle: { color: colors.text, fontSize: 21, fontWeight: '800' },
+  sectionCount: { color: colors.textMuted, fontSize: 12 },
   row: { gap: 12, paddingBottom: 28 },
-  movieTitle: { color: '#F4F4F5', fontSize: 14, lineHeight: 18, fontWeight: '700', marginTop: 9 },
-  movieMeta: { color: '#81788A', fontSize: 11, marginTop: 4 },
-  emptyPanel: { backgroundColor: '#15131A', borderRadius: 15, borderWidth: 1, borderColor: '#27222D', padding: 18, marginBottom: 24 },
-  emptyTitle: { color: '#F4F4F5', fontSize: 15, fontWeight: '700' },
-  emptyCopy: { color: '#8F8795', fontSize: 13, lineHeight: 19, marginTop: 6 },
-  welcome: { borderRadius: 18, padding: 20, backgroundColor: '#24102D', borderWidth: 1, borderColor: '#4D1E61', marginBottom: 24 },
-  welcomeTitle: { color: '#FFFFFF', fontSize: 20, fontWeight: '800' },
-  welcomeButton: { alignSelf: 'flex-start', marginTop: 16, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 14, backgroundColor: '#A83BDD' },
-  welcomeButtonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
-  rouletteCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, backgroundColor: '#24102D', borderWidth: 1, borderColor: '#4D1E61', marginTop: -6, marginBottom: 26 },
-  rouletteCardPressed: { backgroundColor: '#2D1438' },
-  rouletteIconWrap: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#A83BDD', alignItems: 'center', justifyContent: 'center' },
-  rouletteIcon: { color: '#FFFFFF', fontSize: 22, lineHeight: 24 },
+  movieTitle: { color: colors.text, fontSize: 14, lineHeight: 18, fontWeight: '700', marginTop: 9 },
+  movieMeta: { color: colors.textMuted, fontSize: 11, marginTop: 4 },
+  emptyPanel: { backgroundColor: colors.surface, borderRadius: 15, borderWidth: 1, borderColor: colors.borderSubtle, padding: 18, marginBottom: 24 },
+  emptyTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  emptyCopy: { color: colors.textMuted, fontSize: 13, lineHeight: 19, marginTop: 6 },
+  welcome: { borderRadius: 18, padding: 20, backgroundColor: colors.highlight, borderWidth: 1, borderColor: colors.highlightBorder, marginBottom: 24 },
+  welcomeTitle: { color: colors.highlightTitle, fontSize: 20, fontWeight: '800' },
+  welcomeButton: { alignSelf: 'flex-start', marginTop: 16, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 14, backgroundColor: colors.accentFill },
+  welcomeButtonText: { color: colors.onAccent, fontSize: 14, fontWeight: '800' },
+  rouletteCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 18, backgroundColor: colors.highlight, borderWidth: 1, borderColor: colors.highlightBorder, marginTop: -6, marginBottom: 26 },
+  rouletteCardPressed: { backgroundColor: colors.highlightPressed },
+  rouletteIconWrap: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.accentFill, alignItems: 'center', justifyContent: 'center' },
+  rouletteIcon: { color: colors.onAccent, fontSize: 22, lineHeight: 24 },
   rouletteText: { flex: 1 },
-  rouletteTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
-  rouletteCopy: { color: '#C9B6D3', fontSize: 12, lineHeight: 17, marginTop: 3 },
-  rouletteArrow: { color: '#D78CFF', fontSize: 26, lineHeight: 26 },
-});
+  rouletteTitle: { color: colors.highlightTitle, fontSize: 16, fontWeight: '800' },
+  rouletteCopy: { color: colors.highlightCopy, fontSize: 12, lineHeight: 17, marginTop: 3 },
+  rouletteArrow: { color: colors.accentText, fontSize: 26, lineHeight: 26 },
+}));

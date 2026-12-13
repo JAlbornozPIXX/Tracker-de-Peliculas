@@ -1,5 +1,7 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
+
+import { themedStyles } from '@/theme';
 
 /**
  * Botón de volver de las zonas que se abren desde Inicio (Azar, Pila,
@@ -8,10 +10,12 @@ import { Pressable, StyleSheet, Text } from 'react-native';
  */
 export function HomeBackButton() {
   const router = useRouter();
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Volver al inicio"
+      hitSlop={6}
       onPress={() => router.dismissTo('/explore')}
       style={styles.button}>
       <Text style={styles.icon}>‹</Text>
@@ -19,7 +23,7 @@ export function HomeBackButton() {
   );
 }
 
-const styles = StyleSheet.create({
-  button: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431', alignItems: 'center', justifyContent: 'center' },
-  icon: { color: '#F4F4F5', fontSize: 22, lineHeight: 22 },
-});
+const useStyles = themedStyles((colors) => ({
+  button: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  icon: { color: colors.text, fontSize: 22, lineHeight: 22 },
+}));

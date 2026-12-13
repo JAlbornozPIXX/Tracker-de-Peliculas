@@ -1,17 +1,19 @@
 import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AuthButton } from '@/modules/auth/components/auth-button';
 import { AuthTextField } from '@/modules/auth/components/auth-text-field';
 import { validateEmail } from '@/modules/auth/utils/validators';
-import { Colors, FontSize, Spacing } from '@/theme';
+import { FontSize, Spacing, themedStyles } from '@/theme';
+import { announce } from '@/utils/accessibility';
 import { supabase } from '@/utils/supabase';
 
 export default function ForgotPassword() {
   const router = useRouter();
+  const styles = useStyles();
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string>();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -19,7 +21,10 @@ export default function ForgotPassword() {
   async function handleSubmit() {
     const emailError = validateEmail(email);
     setError(emailError);
-    if (emailError) return;
+    if (emailError) {
+      announce(emailError);
+      return;
+    }
 
     setIsSubmitting(true);
     const redirectTo = Linking.createURL('reset-password');
@@ -29,6 +34,7 @@ export default function ForgotPassword() {
 
     if (resetError) {
       setError(resetError.message);
+      announce(resetError.message);
       return;
     }
 
@@ -48,7 +54,7 @@ export default function ForgotPassword() {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
-            <Text style={styles.title}>¿Olvidaste tu contraseña?</Text>
+            <Text accessibilityRole="header" style={styles.title}>¿Olvidaste tu contraseña?</Text>
             <Text style={styles.subtitle}>
               Ingresa tu correo y te enviaremos instrucciones para recuperarla.
             </Text>
@@ -82,10 +88,10 @@ export default function ForgotPassword() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   safeArea: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: colors.background,
   },
   flex: {
     flex: 1,
@@ -100,12 +106,12 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   title: {
-    color: Colors.textPrimary,
+    color: colors.text,
     fontSize: FontSize.xxl,
     fontWeight: '700',
   },
   subtitle: {
-    color: Colors.textSecondary,
+    color: colors.textSecondary,
     fontSize: FontSize.md,
   },
   form: {
@@ -115,4 +121,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingBottom: Spacing.xl,
   },
-});
+}));

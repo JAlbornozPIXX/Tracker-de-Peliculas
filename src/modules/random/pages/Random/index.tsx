@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChipOption, Chips } from '@/components/chips';
@@ -8,6 +8,7 @@ import { useAuth } from '@/modules/auth/context/AuthContext';
 import { getMovieGenres, type Genre } from '@/modules/movies/api/tmdb';
 import { RouletteMode } from '@/modules/random/components/roulette-mode';
 import { SimpleDrawMode } from '@/modules/random/components/simple-draw-mode';
+import { themedStyles } from '@/theme';
 import { errorMessage, showAlert } from '@/utils/alert';
 
 type Mode = 'simple' | 'roulette';
@@ -21,6 +22,7 @@ export default function Random() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const userId = session?.user.id;
+  const styles = useStyles();
 
   const [mode, setMode] = useState<Mode>('roulette');
   // Géneros de TheMovieDB, de donde salen ruleta y sorteo; null mientras cargan.
@@ -43,7 +45,9 @@ export default function Random() {
       <View style={styles.header}>
         <HomeBackButton />
         <View style={styles.headerText}>
-          <Text style={styles.title}>{mode === 'roulette' ? 'Ruleta' : 'Sorteo simple'}</Text>
+          <Text accessibilityRole="header" style={styles.title}>
+            {mode === 'roulette' ? 'Ruleta' : 'Sorteo simple'}
+          </Text>
           <Text style={styles.subtitle}>Una película al azar</Text>
         </View>
       </View>
@@ -67,13 +71,13 @@ export default function Random() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#0B0B0F' },
+const useStyles = themedStyles((colors) => ({
+  safeArea: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14 },
   headerText: { flex: 1 },
-  title: { color: '#F4F4F5', fontSize: 21, fontWeight: '800' },
-  subtitle: { color: '#7D7382', fontSize: 12, marginTop: 2 },
+  title: { color: colors.text, fontSize: 21, fontWeight: '800' },
+  subtitle: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
   modeRow: { paddingHorizontal: 16, paddingBottom: 16 },
   content: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 4 },
   hidden: { display: 'none' },
-});
+}));
