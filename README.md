@@ -105,6 +105,6 @@ QA-01 a QA-03 se midieron en la semana 13 y no se han repetido con esta versión
 - Editar un título en dos dispositivos, uno sin red: queda solo el último cambio.
 - Las fotos de perfil son públicas.
 - El límite de 60 por minuto es por instancia, no global.
-- Hay dependencias transitivas vulnerables en herramientas de Expo (`npm audit`).
+- `npm audit` (13-12-2026): 0 vulnerabilidades críticas y altas; quedan 27 moderadas, ninguna en el JavaScript de la app.
 - Sin respaldo automático de los datos de usuario.
 - Falta medir el contraste del tema claro y recorrer con TalkBack las demás pantallas.
