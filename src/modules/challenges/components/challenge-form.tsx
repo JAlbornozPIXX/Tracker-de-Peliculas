@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useId, useState } from 'react';
+import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChipOption, Chips } from '@/components/chips';
+import { ModalBackdrop } from '@/components/modal-backdrop';
 import { createChallenge } from '@/modules/challenges/api/challenges';
 import {
   addDays,
@@ -16,6 +17,8 @@ import {
 import type { ListSummary } from '@/modules/lists/api/lists';
 import { DateField } from '@/modules/movies/components/date-field';
 import { toLocalDateString } from '@/modules/movies/utils/view-date';
+import { themedStyles, useThemeColors } from '@/theme';
+import { inputLabel } from '@/utils/accessibility';
 import { errorMessage } from '@/utils/alert';
 
 // El selector de fecha exige un máximo; un reto puede terminar en el futuro.
@@ -76,6 +79,10 @@ export function ChallengeForm({
   onCreated: (challenge: Challenge) => void;
 }) {
   const insets = useSafeAreaInsets();
+  const styles = useStyles();
+  const colors = useThemeColors();
+  const nameLabelId = useId();
+  const targetLabelId = useId();
   const [values, setValues] = useState(initial);
   const [preset, setPreset] = useState<Preset>(null);
   const [filterMode, setFilterMode] = useState<FilterMode>(
@@ -139,34 +146,42 @@ export function ChallengeForm({
       onRequestClose={() => {
         if (!saving) onClose();
       }}>
-      <Pressable accessibilityLabel="Cerrar" disabled={saving} onPress={onClose} style={styles.backdrop} />
+      <ModalBackdrop disabled={saving} onPress={onClose} />
       <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
-        <Text style={styles.sheetTitle}>Nuevo reto</Text>
+        <Text accessibilityRole="header" style={styles.sheetTitle}>
+          Nuevo reto
+        </Text>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-          <Text style={styles.label}>Nombre</Text>
+          <Text nativeID={nameLabelId} style={styles.label}>
+            Nombre
+          </Text>
           <TextInput
             value={values.title}
             onChangeText={(title) => update({ title })}
             maxLength={CHALLENGE_TITLE_MAX}
             placeholder="Ej.: 5 películas en octubre"
-            placeholderTextColor="#7D7382"
-            accessibilityLabel="Nombre del reto"
+            placeholderTextColor={colors.placeholder}
+            {...inputLabel('Nombre del reto', { value: values.title, labelId: nameLabelId })}
             style={styles.input}
           />
 
-          <Text style={styles.label}>Meta (películas vistas)</Text>
+          <Text nativeID={targetLabelId} style={styles.label}>
+            Meta (películas vistas)
+          </Text>
           <TextInput
             value={values.target}
             onChangeText={(target) => update({ target })}
             keyboardType="number-pad"
             maxLength={4}
             placeholder="5"
-            placeholderTextColor="#7D7382"
-            accessibilityLabel="Meta de películas vistas"
+            placeholderTextColor={colors.placeholder}
+            {...inputLabel('Meta de películas vistas', { value: values.target, labelId: targetLabelId })}
             style={[styles.input, styles.targetInput]}
           />
 
-          <Text style={styles.label}>Plazo</Text>
+          <Text accessibilityRole="header" style={styles.label}>
+            Plazo
+          </Text>
           <Chips options={PRESETS} value={preset} onChange={choosePreset} scroll />
           <View style={styles.dates}>
             <View style={styles.dateColumn}>
@@ -195,7 +210,9 @@ export function ChallengeForm({
             </View>
           </View>
 
-          <Text style={styles.label}>Qué películas cuentan</Text>
+          <Text accessibilityRole="header" style={styles.label}>
+            Qué películas cuentan
+          </Text>
           <Chips options={FILTER_MODES} value={filterMode} onChange={chooseFilterMode} />
           {filterMode === 'genre' && (
             <View style={styles.subChips}>
@@ -250,24 +267,23 @@ export function ChallengeForm({
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.6)' },
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '88%', paddingTop: 18, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#1C1822', borderWidth: 1, borderColor: '#292431' },
-  sheetTitle: { color: '#F4F4F5', fontSize: 18, fontWeight: '800', paddingHorizontal: 18 },
+const useStyles = themedStyles((colors) => ({
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '88%', paddingTop: 18, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: colors.overlay, borderWidth: 1, borderColor: colors.border },
+  sheetTitle: { color: colors.text, fontSize: 18, fontWeight: '800', paddingHorizontal: 18 },
   content: { paddingHorizontal: 18, paddingBottom: 8 },
-  label: { color: '#D5D0D8', fontSize: 13, fontWeight: '700', marginTop: 18, marginBottom: 10 },
-  input: { height: 46, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431', color: '#F4F4F5', fontSize: 14 },
+  label: { color: colors.textSoft, fontSize: 13, fontWeight: '700', marginTop: 18, marginBottom: 10 },
+  input: { height: 46, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border, color: colors.text, fontSize: 14 },
   targetInput: { width: 110 },
   dates: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 14 },
   dateColumn: { gap: 6 },
-  dateLabel: { color: '#8F8795', fontSize: 12, fontWeight: '600' },
+  dateLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   subChips: { marginTop: 10 },
-  hint: { color: '#8F8795', fontSize: 13 },
-  error: { color: '#F87171', fontSize: 13, fontWeight: '600', lineHeight: 19, marginTop: 16 },
+  hint: { color: colors.textMuted, fontSize: 13 },
+  error: { color: colors.danger, fontSize: 13, fontWeight: '600', lineHeight: 19, marginTop: 16 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, paddingHorizontal: 18, paddingTop: 14 },
-  button: { paddingVertical: 11, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: '#292431' },
-  buttonText: { color: '#D5D0D8', fontSize: 13, fontWeight: '700' },
-  buttonPrimary: { backgroundColor: '#A83BDD', borderColor: '#A83BDD' },
-  buttonPrimaryText: { color: '#FFFFFF' },
+  button: { paddingVertical: 11, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: colors.border },
+  buttonText: { color: colors.textSoft, fontSize: 13, fontWeight: '700' },
+  buttonPrimary: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
+  buttonPrimaryText: { color: colors.onAccent },
   buttonDisabled: { opacity: 0.45 },
-});
+}));

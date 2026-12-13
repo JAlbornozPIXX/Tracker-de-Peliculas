@@ -1,14 +1,25 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 
 import type { MovieResult } from '@/modules/movies/api/tmdb';
+import { themedStyles } from '@/theme';
 
-export function MovieResultCard({ movie, onPress }: { movie: MovieResult; onPress?: () => void }) {
+export function MovieResultCard({
+  movie,
+  onPress,
+  accessibilityDetail,
+}: {
+  movie: MovieResult;
+  onPress?: () => void;
+  // Lo que la pantalla muestra junto a la tarjeta (puesto, «Vista»): se lee con ella.
+  accessibilityDetail?: string;
+}) {
+  const styles = useStyles();
   const yearLabel = movie.year ?? 'Año desconocido';
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${movie.title}, ${yearLabel}`}
+      accessibilityLabel={[movie.title, yearLabel, accessibilityDetail].filter(Boolean).join(', ')}
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
       <View style={styles.posterWrapper}>
@@ -31,7 +42,7 @@ export function MovieResultCard({ movie, onPress }: { movie: MovieResult; onPres
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -39,19 +50,19 @@ const styles = StyleSheet.create({
     gap: 14,
     padding: 10,
     borderRadius: 16,
-    backgroundColor: '#15131A',
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: '#27222D',
+    borderColor: colors.borderSubtle,
   },
   cardPressed: {
-    backgroundColor: '#1C1822',
+    backgroundColor: colors.surfacePressed,
   },
   posterWrapper: {
     width: 64,
     height: 96,
     borderRadius: 10,
     overflow: 'hidden',
-    backgroundColor: '#21172A',
+    backgroundColor: colors.poster,
   },
   poster: {
     width: '100%',
@@ -63,7 +74,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   posterPlaceholderMark: {
-    color: '#9F43D4',
+    color: colors.posterMark,
     fontSize: 26,
     fontWeight: '900',
     opacity: 0.7,
@@ -73,13 +84,13 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   title: {
-    color: '#F4F4F5',
+    color: colors.text,
     fontSize: 15,
     fontWeight: '700',
     lineHeight: 20,
   },
   year: {
-    color: '#81788A',
+    color: colors.textMuted,
     fontSize: 12,
   },
-});
+}));

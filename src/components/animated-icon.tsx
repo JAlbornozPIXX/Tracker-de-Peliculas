@@ -41,8 +41,11 @@ export function AnimatedSplashOverlay() {
     <Image style={styles.splashImage} contentFit="contain" source={require('@/assets/images/splash-icon.png')} />
   );
 
+  // Es decorativo y dura un instante: el lector de pantalla no se detiene en él.
   return animate ? (
     <Animated.View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
       entering={splashKeyframe.duration(DURATION).withCallback((finished) => {
         'worklet';
         if (finished) {
@@ -54,6 +57,8 @@ export function AnimatedSplashOverlay() {
     </Animated.View>
   ) : (
     <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
       onLayout={() => {
         SplashScreen.hideAsync().finally(() => {
           setAnimate(true);

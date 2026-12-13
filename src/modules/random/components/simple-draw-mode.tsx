@@ -7,7 +7,7 @@ import { EmptyNotice } from '@/components/empty-notice';
 import { getLists, ListSummary } from '@/modules/lists/api/lists';
 import { discoverMovies, type Genre } from '@/modules/movies/api/tmdb';
 import { listDrawSource, tmdbDrawSource } from '@/modules/random/api/random';
-import { DrawResult, drawStyles, PrimaryButton } from '@/modules/random/components/draw-result';
+import { DrawResult, PrimaryButton, useDrawStyles } from '@/modules/random/components/draw-result';
 import { useDraw } from '@/modules/random/hooks/use-draw';
 import { poolSizeLabel } from '@/modules/random/utils/roulette';
 import { errorMessage, showAlert } from '@/utils/alert';
@@ -26,6 +26,7 @@ const MAX_GENRES = 2;
 export function SimpleDrawMode({ userId, genres }: { userId: string; genres: Genre[] | null }) {
   const router = useRouter();
   const draw = useDraw();
+  const drawStyles = useDrawStyles();
   const [lists, setLists] = useState<ListSummary[]>([]);
   const [source, setSource] = useState<Source>('list');
   const [listId, setListId] = useState<number | null>(null);
@@ -115,13 +116,17 @@ export function SimpleDrawMode({ userId, genres }: { userId: string; genres: Gen
         Saca una película al azar de una de tus listas o de todas las de TheMovieDB con los géneros que elijas.
       </Text>
       <View style={drawStyles.group}>
-        <Text style={drawStyles.label}>Sortear desde</Text>
+        <Text accessibilityRole="header" style={drawStyles.label}>
+          Sortear desde
+        </Text>
         <Chips options={SOURCE_OPTIONS} value={source} onChange={setSource} />
       </View>
 
       {source === 'list' ? (
         <View style={drawStyles.group}>
-          <Text style={drawStyles.label}>Lista</Text>
+          <Text accessibilityRole="header" style={drawStyles.label}>
+            Lista
+          </Text>
           {lists.length > 0 ? (
             <Chips
               options={lists.map((list) => ({ key: list.id, label: `${list.name} · ${list.movieCount}` }))}
@@ -140,7 +145,9 @@ export function SimpleDrawMode({ userId, genres }: { userId: string; genres: Gen
         </View>
       ) : (
         <View style={drawStyles.group}>
-          <Text style={drawStyles.label}>Géneros (hasta {MAX_GENRES})</Text>
+          <Text accessibilityRole="header" style={drawStyles.label}>
+            Géneros (hasta {MAX_GENRES})
+          </Text>
           {genres == null ? (
             <Text style={drawStyles.hint}>Cargando géneros…</Text>
           ) : genres.length > 0 ? (

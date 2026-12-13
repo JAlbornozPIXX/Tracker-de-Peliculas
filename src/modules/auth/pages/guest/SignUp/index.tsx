@@ -4,7 +4,6 @@ import {
     KeyboardAvoidingView,
     Platform,
     ScrollView,
-    StyleSheet,
     Text,
     View,
 } from 'react-native';
@@ -13,7 +12,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AuthButton } from '@/modules/auth/components/auth-button';
 import { AuthTextField } from '@/modules/auth/components/auth-text-field';
 import { validateEmail, validatePassword } from '@/modules/auth/utils/validators';
-import { Colors, FontSize, Spacing } from '@/theme';
+import { FontSize, Spacing, themedStyles } from '@/theme';
+import { announce } from '@/utils/accessibility';
 import { showAlert } from '@/utils/alert';
 import { supabase } from '@/utils/supabase';
 
@@ -25,6 +25,7 @@ function validateConfirmPassword(password: string, confirmPassword: string): str
 
 export default function SignUp() {
   const router = useRouter();
+  const styles = useStyles();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -41,7 +42,10 @@ export default function SignUp() {
     const confirmPasswordError = validateConfirmPassword(password, confirmPassword);
     setErrors({ email: emailError, password: passwordError, confirmPassword: confirmPasswordError });
 
-    if (emailError || passwordError || confirmPasswordError) return;
+    if (emailError || passwordError || confirmPasswordError) {
+      announce([emailError, passwordError, confirmPasswordError].filter(Boolean).join('. '));
+      return;
+    }
 
     setIsSubmitting(true);
     const { data, error } = await supabase.auth.signUp({ email, password });
@@ -73,7 +77,7 @@ export default function SignUp() {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
-            <Text style={styles.title}>Crear cuenta</Text>
+            <Text accessibilityRole="header" style={styles.title}>Crear cuenta</Text>
             <Text style={styles.subtitle}>Únete a Cine Teca</Text>
           </View>
 
@@ -125,10 +129,10 @@ export default function SignUp() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   safeArea: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: colors.background,
   },
   flex: {
     flex: 1,
@@ -143,12 +147,12 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   title: {
-    color: Colors.textPrimary,
+    color: colors.text,
     fontSize: FontSize.xxl,
     fontWeight: '700',
   },
   subtitle: {
-    color: Colors.textSecondary,
+    color: colors.textSecondary,
     fontSize: FontSize.md,
   },
   form: {
@@ -160,7 +164,7 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.xl,
   },
   footerText: {
-    color: Colors.textSecondary,
+    color: colors.textSecondary,
     fontSize: FontSize.sm,
   },
-});
+}));

@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Modal, Pressable, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyNotice } from '@/components/empty-notice';
 import { HomeBackButton } from '@/components/home-back-button';
+import { ModalBackdrop } from '@/components/modal-backdrop';
 import { useAuth } from '@/modules/auth/context/AuthContext';
 import {
   getShamePile,
@@ -19,9 +20,13 @@ import {
 import { SwipeCard } from '@/modules/watchlist/components/swipe-card';
 import { isDeckDone, putBack, takeTop } from '@/modules/watchlist/utils/deck';
 import { SHAME_MIN_DAYS } from '@/modules/watchlist/utils/shame';
+import { themedStyles, useThemeColors } from '@/theme';
+import { announce } from '@/utils/accessibility';
 import { errorMessage, showAlert } from '@/utils/alert';
 
 const UNDO_MS = 5000;
+// Con TalkBack se llega a «Deshacer» recorriendo la pantalla: hace falta más rato.
+const UNDO_SCREEN_READER_MS = 20000;
 
 type Undo = { message: string; card: ShameMovie; run: () => Promise<void> };
 
@@ -34,6 +39,8 @@ export default function Shame() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const userId = session?.user.id;
+  const styles = useStyles();
+  const colors = useThemeColors();
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -67,10 +74,25 @@ export default function Shame() {
   }, [userId, reloadKey]);
 
   // "Deshacer" queda visible 5 segundos; después el borrado es definitivo.
+  // Con lector de pantalla, o si Android pide más tiempo para actuar, dura más.
   useEffect(() => {
     if (!undo) return;
-    const timer = setTimeout(() => setUndo(null), UNDO_MS);
-    return () => clearTimeout(timer);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let active = true;
+    announce(`${undo.message}. Puedes deshacerlo`);
+    Promise.all([
+      AccessibilityInfo.isScreenReaderEnabled(),
+      AccessibilityInfo.getRecommendedTimeoutMillis?.(UNDO_MS) ?? UNDO_MS,
+    ])
+      .catch(() => [false, UNDO_MS] as const)
+      .then(([screenReader, recommended]) => {
+        if (!active) return;
+        timer = setTimeout(() => setUndo(null), Math.max(recommended, screenReader ? UNDO_SCREEN_READER_MS : UNDO_MS));
+      });
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [undo]);
 
   // Al terminar la pila se vuelve a Inicio (si estaba vacía se queda el aviso).
@@ -104,6 +126,7 @@ export default function Shame() {
     if (!userId || !current) return;
     act(async () => {
       await keepInWatchlist(userId, current.id);
+      announce(`${current.title} sigue en Ver más tarde`);
       return null;
     }, 'No se pudo mantener la película');
   }
@@ -143,7 +166,7 @@ export default function Shame() {
   if (loading) {
     return (
       <View style={styles.loadingScreen}>
-        <ActivityIndicator color="#B94DFF" size="large" />
+        <ActivityIndicator accessibilityLabel="Cargando la pila" color={colors.accent} size="large" />
       </View>
     );
   }
@@ -155,7 +178,9 @@ export default function Shame() {
       <View style={styles.header}>
         <HomeBackButton />
         <View style={styles.headerText}>
-          <Text style={styles.title}>Pila de la vergüenza</Text>
+          <Text accessibilityRole="header" style={styles.title}>
+            Pila de la vergüenza
+          </Text>
           <Text style={styles.count}>
             {current
               ? `${position} de ${total} · ${SHAME_MIN_DAYS} días o más en Ver más tarde`
@@ -210,7 +235,7 @@ export default function Shame() {
       </View>
 
       {undo && (
-        <View accessibilityLiveRegion="polite" style={[styles.toast, { bottom: insets.bottom + 20 }]}>
+        <View style={[styles.toast, { bottom: insets.bottom + 20 }]}>
           <Text style={styles.toastText}>{undo.message}</Text>
           <Pressable accessibilityRole="button" disabled={busy} onPress={runUndo} hitSlop={8}>
             <Text style={styles.toastAction}>Deshacer</Text>
@@ -224,11 +249,13 @@ export default function Shame() {
         animationType="slide"
         visible={sheet !== 'closed'}
         onRequestClose={() => setSheet('closed')}>
-        <Pressable accessibilityLabel="Cerrar opciones" onPress={() => setSheet('closed')} style={styles.backdrop} />
+        <ModalBackdrop onPress={() => setSheet('closed')} />
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
           {sheet === 'confirm-delete' ? (
             <>
-              <Text style={styles.sheetTitle}>¿Borrar {current?.title}?</Text>
+              <Text accessibilityRole="header" style={styles.sheetTitle}>
+                ¿Borrar {current?.title}?
+              </Text>
               <Text style={styles.sheetOptionCopy}>
                 Sale de Ver más tarde y pierde su estado, nota y estrellas. Sigue en tus listas.
               </Text>
@@ -238,7 +265,9 @@ export default function Shame() {
             </>
           ) : (
             <>
-              <Text style={styles.sheetTitle}>{current?.title}</Text>
+              <Text accessibilityRole="header" style={styles.sheetTitle}>
+                {current?.title}
+              </Text>
               <Pressable accessibilityRole="button" onPress={move} style={styles.sheetOption}>
                 <Text style={styles.sheetOptionText}>Mover a lista</Text>
                 <Text style={styles.sheetOptionCopy}>
@@ -261,31 +290,30 @@ export default function Shame() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#0B0B0F' },
-  loadingScreen: { flex: 1, backgroundColor: '#0B0B0F', justifyContent: 'center', alignItems: 'center' },
+const useStyles = themedStyles((colors) => ({
+  safeArea: { flex: 1, backgroundColor: colors.background },
+  loadingScreen: { flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14 },
   headerText: { flex: 1 },
-  title: { color: '#F4F4F5', fontSize: 21, fontWeight: '800' },
-  count: { color: '#7D7382', fontSize: 12, marginTop: 2 },
+  title: { color: colors.text, fontSize: 21, fontWeight: '800' },
+  count: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
   body: { flex: 1, paddingHorizontal: 20, paddingTop: 4 },
-  hint: { color: '#8F8795', fontSize: 13, lineHeight: 19, textAlign: 'center', marginBottom: 16 },
+  hint: { color: colors.textMuted, fontSize: 13, lineHeight: 19, textAlign: 'center', marginBottom: 16 },
   actions: { flexDirection: 'row', gap: 12, marginTop: 20 },
   actionButton: { flex: 1, alignItems: 'center', paddingVertical: 14, borderRadius: 14, borderWidth: 1 },
-  leftButton: { backgroundColor: '#2A1416', borderColor: '#5C2A2E' },
-  leftButtonText: { color: '#F87171', fontSize: 15, fontWeight: '800' },
-  keepButton: { backgroundColor: '#12261A', borderColor: '#24502F' },
-  keepButtonText: { color: '#4ADE80', fontSize: 15, fontWeight: '800' },
-  toast: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14, paddingHorizontal: 18, borderRadius: 16, backgroundColor: '#29262F', borderWidth: 1, borderColor: '#47414D' },
-  toastText: { color: '#F4F4F5', fontSize: 14, fontWeight: '600' },
-  toastAction: { color: '#D78CFF', fontSize: 14, fontWeight: '800' },
-  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.6)' },
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 18, paddingHorizontal: 18, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#1C1822', borderWidth: 1, borderColor: '#292431', gap: 10 },
-  sheetTitle: { color: '#F4F4F5', fontSize: 18, fontWeight: '800', marginBottom: 4 },
-  sheetOption: { padding: 14, borderRadius: 14, backgroundColor: '#15131A', borderWidth: 1, borderColor: '#27222D', gap: 4 },
-  sheetOptionText: { color: '#F4F4F5', fontSize: 15, fontWeight: '800' },
-  sheetOptionCopy: { color: '#8F8795', fontSize: 12, lineHeight: 17 },
-  danger: { color: '#F87171' },
+  leftButton: { backgroundColor: colors.dangerSurface, borderColor: colors.dangerBorder },
+  leftButtonText: { color: colors.danger, fontSize: 15, fontWeight: '800' },
+  keepButton: { backgroundColor: colors.successSurface, borderColor: colors.successBorder },
+  keepButtonText: { color: colors.success, fontSize: 15, fontWeight: '800' },
+  toast: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14, paddingHorizontal: 18, borderRadius: 16, backgroundColor: colors.bar, borderWidth: 1, borderColor: colors.borderStrong },
+  toastText: { color: colors.text, fontSize: 14, fontWeight: '600' },
+  toastAction: { color: colors.accentText, fontSize: 14, fontWeight: '800' },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 18, paddingHorizontal: 18, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: colors.overlay, borderWidth: 1, borderColor: colors.border, gap: 10 },
+  sheetTitle: { color: colors.text, fontSize: 18, fontWeight: '800', marginBottom: 4 },
+  sheetOption: { padding: 14, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderSubtle, gap: 4 },
+  sheetOptionText: { color: colors.text, fontSize: 15, fontWeight: '800' },
+  sheetOptionCopy: { color: colors.textMuted, fontSize: 12, lineHeight: 17 },
+  danger: { color: colors.danger },
   sheetCancel: { alignItems: 'center', paddingVertical: 12 },
-  sheetCancelText: { color: '#A1A1AA', fontSize: 14, fontWeight: '700' },
-});
+  sheetCancelText: { color: colors.textSecondary, fontSize: 14, fontWeight: '700' },
+}));

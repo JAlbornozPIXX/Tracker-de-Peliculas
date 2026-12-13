@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { useAuth } from '@/modules/auth/context/AuthContext';
 import { getLists, ListSummary } from '@/modules/lists/api/lists';
+import { themedStyles } from '@/theme';
 import { errorMessage, showAlert } from '@/utils/alert';
 
 /**
@@ -18,6 +19,7 @@ export function MovieListsPicker({
 }) {
   const { session } = useAuth();
   const userId = session?.user.id;
+  const styles = useStyles();
 
   const [lists, setLists] = useState<ListSummary[] | null>(null);
 
@@ -67,12 +69,12 @@ export function MovieListsPicker({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431' },
-  chipActive: { backgroundColor: '#403B47', borderColor: '#B94DFF' },
-  chipText: { color: '#A1A1AA', fontSize: 13, fontWeight: '600' },
-  chipTextActive: { color: '#F4F4F5', fontWeight: '800' },
-  emptyPanel: { backgroundColor: '#15131A', borderRadius: 15, borderWidth: 1, borderColor: '#27222D', padding: 16 },
-  emptyCopy: { color: '#8F8795', fontSize: 13, lineHeight: 19 },
-});
+  chip: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border },
+  chipActive: { backgroundColor: colors.active, borderColor: colors.accent },
+  chipText: { color: colors.textSecondary, fontSize: 13, fontWeight: '600' },
+  chipTextActive: { color: colors.text, fontWeight: '800' },
+  emptyPanel: { backgroundColor: colors.surface, borderRadius: 15, borderWidth: 1, borderColor: colors.borderSubtle, padding: 16 },
+  emptyCopy: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
+}));

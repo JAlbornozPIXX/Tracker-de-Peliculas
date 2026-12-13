@@ -4,7 +4,6 @@ import {
     KeyboardAvoidingView,
     Platform,
     ScrollView,
-    StyleSheet,
     Text,
     View,
 } from 'react-native';
@@ -15,12 +14,14 @@ import { AuthTextField } from '@/modules/auth/components/auth-text-field';
 import { CollageTitle } from '@/modules/auth/components/collage-title';
 import { GridPaper } from '@/modules/auth/components/grid-paper';
 import { validateEmail, validatePassword } from '@/modules/auth/utils/validators';
-import { Colors, FontSize, Spacing } from '@/theme';
+import { FontSize, Spacing, themedStyles } from '@/theme';
+import { announce } from '@/utils/accessibility';
 import { showAlert } from '@/utils/alert';
 import { supabase } from '@/utils/supabase';
 
 export default function SignIn() {
   const router = useRouter();
+  const styles = useStyles();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
@@ -31,7 +32,10 @@ export default function SignIn() {
     const passwordError = validatePassword(password);
     setErrors({ email: emailError, password: passwordError });
 
-    if (emailError || passwordError) return;
+    if (emailError || passwordError) {
+      announce([emailError, passwordError].filter(Boolean).join('. '));
+      return;
+    }
 
     setIsSubmitting(true);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -66,7 +70,7 @@ export default function SignIn() {
           <CollageTitle tagline="tu cartelera personal" />
 
           <View style={styles.header}>
-            <Text style={styles.title}>Iniciar sesión</Text>
+            <Text accessibilityRole="header" style={styles.title}>Iniciar sesión</Text>
             <Text style={styles.subtitle}>Bienvenido de nuevo</Text>
           </View>
 
@@ -114,10 +118,10 @@ export default function SignIn() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   safeArea: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: colors.background,
   },
   flex: {
     flex: 1,
@@ -133,12 +137,12 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   title: {
-    color: Colors.textPrimary,
+    color: colors.text,
     fontSize: FontSize.xxl,
     fontWeight: '700',
   },
   subtitle: {
-    color: Colors.textSecondary,
+    color: colors.textSecondary,
     fontSize: FontSize.md,
   },
   form: {
@@ -153,7 +157,7 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.xl,
   },
   footerText: {
-    color: Colors.textSecondary,
+    color: colors.textSecondary,
     fontSize: FontSize.sm,
   },
-});
+}));

@@ -5,7 +5,6 @@ import {
   Image,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   useWindowDimensions,
   View,
@@ -25,6 +24,7 @@ import { sortListMovies } from '@/modules/lists/utils/list-order';
 import { getDistinctGenres } from '@/modules/movies/api/movies';
 import { getWatchedMovieIds } from '@/modules/movies/api/user-movies';
 import { withPendingWatchedIds } from '@/modules/sync/queue';
+import { themedStyles, useThemeColors } from '@/theme';
 import { errorMessage, showAlert } from '@/utils/alert';
 
 const POSTER_WIDTH = 132;
@@ -33,6 +33,7 @@ const GRID_GAP = 12;
 const CONTENT_PADDING = 16;
 
 function PosterCard({ movie, width, onPress }: { movie: MovieCardData; width: number; onPress: () => void }) {
+  const styles = useStyles();
   const year = movie.release_date ? movie.release_date.slice(0, 4) : null;
 
   return (
@@ -64,6 +65,8 @@ export default function Lists() {
   const { width: screenWidth } = useWindowDimensions();
   const { session } = useAuth();
   const userId = session?.user.id;
+  const styles = useStyles();
+  const colors = useThemeColors();
 
   const [loading, setLoading] = useState(true);
   const [lists, setLists] = useState<ListWithMovies[]>([]);
@@ -167,7 +170,7 @@ export default function Lists() {
   if (loading) {
     return (
       <View style={styles.loadingScreen}>
-        <ActivityIndicator color="#B94DFF" size="large" />
+        <ActivityIndicator accessibilityLabel="Cargando tus listas" color={colors.accent} size="large" />
       </View>
     );
   }
@@ -178,11 +181,18 @@ export default function Lists() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={() => router.back()} style={styles.backButton}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Volver"
+          hitSlop={6}
+          onPress={() => router.back()}
+          style={styles.backButton}>
           <Text style={styles.backIcon}>‹</Text>
         </Pressable>
         <View style={styles.headerText}>
-          <Text style={styles.title}>Mis listas</Text>
+          <Text accessibilityRole="header" style={styles.title}>
+            Mis listas
+          </Text>
           <Text style={styles.count}>{lists.length === 1 ? '1 lista' : `${lists.length} listas`}</Text>
         </View>
         <Pressable
@@ -203,7 +213,9 @@ export default function Lists() {
         showsVerticalScrollIndicator={false}>
         {tab === 'category' && genres.length > 0 && (
           <View style={styles.genres}>
-            <Text style={styles.groupLabel}>Géneros</Text>
+            <Text accessibilityRole="header" style={styles.groupLabel}>
+              Géneros
+            </Text>
             <Chips
               options={[{ key: null, label: 'Mis categorías' }, ...genres.map((g) => ({ key: g, label: g }))]}
               value={genre}
@@ -215,7 +227,7 @@ export default function Lists() {
 
         {showingGenre ? (
           genreMovies == null ? (
-            <ActivityIndicator color="#B94DFF" style={styles.inlineLoading} />
+            <ActivityIndicator accessibilityLabel="Cargando películas" color={colors.accent} style={styles.inlineLoading} />
           ) : genreMovies.length > 0 ? (
             <View style={styles.grid}>
               {genreMovies.map((movie) => (
@@ -245,7 +257,7 @@ export default function Lists() {
                 <View style={styles.sectionHeaderRow}>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`Abrir la lista ${list.name}`}
+                    accessibilityLabel={`Abrir la lista ${list.name}, ${list.movies.length === 1 ? '1 título' : `${list.movies.length} títulos`}`}
                     onPress={() => router.push({ pathname: '/list/[id]', params: { id: String(list.id) } })}
                     style={styles.sectionHeader}>
                     <Text numberOfLines={1} style={styles.sectionTitle}>
@@ -307,36 +319,36 @@ export default function Lists() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#0B0B0F' },
-  loadingScreen: { flex: 1, backgroundColor: '#0B0B0F', justifyContent: 'center', alignItems: 'center' },
+const useStyles = themedStyles((colors) => ({
+  safeArea: { flex: 1, backgroundColor: colors.background },
+  loadingScreen: { flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14 },
-  backButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431', alignItems: 'center', justifyContent: 'center' },
-  backIcon: { color: '#F4F4F5', fontSize: 22, lineHeight: 22 },
+  backButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  backIcon: { color: colors.text, fontSize: 22, lineHeight: 22 },
   headerText: { flex: 1 },
-  title: { color: '#F4F4F5', fontSize: 21, fontWeight: '800' },
-  count: { color: '#7D7382', fontSize: 12, marginTop: 2 },
-  newButton: { height: 38, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#A83BDD', alignItems: 'center', justifyContent: 'center' },
-  newButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  title: { color: colors.text, fontSize: 21, fontWeight: '800' },
+  count: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
+  newButton: { height: 38, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.accentFill, alignItems: 'center', justifyContent: 'center' },
+  newButtonText: { color: colors.onAccent, fontSize: 13, fontWeight: '800' },
   tabs: { paddingHorizontal: CONTENT_PADDING, paddingBottom: 12 },
   content: { paddingHorizontal: CONTENT_PADDING, paddingTop: 6, paddingBottom: 48 },
   genres: { marginBottom: 20 },
-  groupLabel: { color: '#D5D0D8', fontSize: 13, fontWeight: '700', marginBottom: 10 },
+  groupLabel: { color: colors.textSoft, fontSize: 13, fontWeight: '700', marginBottom: 10 },
   inlineLoading: { marginTop: 40 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP, rowGap: 18 },
   section: { marginBottom: 28 },
   sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
   sectionHeader: { flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
-  sectionTitle: { flex: 1, color: '#F4F4F5', fontSize: 19, fontWeight: '800' },
-  sectionCount: { color: '#D78CFF', fontSize: 12, fontWeight: '600' },
+  sectionTitle: { flex: 1, color: colors.text, fontSize: 19, fontWeight: '800' },
+  sectionCount: { color: colors.accentText, fontSize: 12, fontWeight: '600' },
   progress: { marginBottom: 14 },
   row: { gap: 12 },
-  posterWrapper: { borderRadius: 15, overflow: 'hidden', backgroundColor: '#21172A', borderWidth: 1, borderColor: '#432653' },
+  posterWrapper: { borderRadius: 15, overflow: 'hidden', backgroundColor: colors.poster, borderWidth: 1, borderColor: colors.posterBorder },
   poster: { width: '100%', height: '100%' },
   posterPlaceholder: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  posterMark: { color: '#9F43D4', fontSize: 54, fontWeight: '900', opacity: 0.7 },
-  movieTitle: { color: '#F4F4F5', fontSize: 14, lineHeight: 18, fontWeight: '700', marginTop: 9 },
-  movieYear: { color: '#81788A', fontSize: 11, marginTop: 4 },
-  emptyPanel: { backgroundColor: '#15131A', borderRadius: 15, borderWidth: 1, borderColor: '#27222D', padding: 18 },
-  emptyCopy: { color: '#8F8795', fontSize: 13, lineHeight: 19 },
-});
+  posterMark: { color: colors.posterMark, fontSize: 54, fontWeight: '900', opacity: 0.7 },
+  movieTitle: { color: colors.text, fontSize: 14, lineHeight: 18, fontWeight: '700', marginTop: 9 },
+  movieYear: { color: colors.textMuted, fontSize: 11, marginTop: 4 },
+  emptyPanel: { backgroundColor: colors.surface, borderRadius: 15, borderWidth: 1, borderColor: colors.borderSubtle, padding: 18 },
+  emptyCopy: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
+}));

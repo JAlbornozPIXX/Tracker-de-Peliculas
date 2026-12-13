@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ModalBackdrop } from '@/components/modal-backdrop';
 import type { ViewEntry } from '@/modules/movies/api/views';
 import { DateField } from '@/modules/movies/components/date-field';
 import { formatViewCount, formatViewDate, toLocalDateString } from '@/modules/movies/utils/view-date';
+import { themedStyles } from '@/theme';
+import { announce } from '@/utils/accessibility';
 import { errorMessage, showAlert } from '@/utils/alert';
 
 /**
@@ -22,6 +25,7 @@ export function ViewsSection({
   onDelete: (viewId: number) => Promise<void>;
 }) {
   const insets = useSafeAreaInsets();
+  const styles = useStyles();
 
   const [dialog, setDialog] = useState<'none' | 'add' | 'delete'>('none');
   const [draftDate, setDraftDate] = useState('');
@@ -49,6 +53,7 @@ export function ViewsSection({
     try {
       await onAdd(draftDate);
       setDialog('none');
+      announce(`Vista del ${formatViewDate(draftDate)} registrada`);
     } catch (err) {
       showAlert('No se pudo registrar la vista', errorMessage(err));
     } finally {
@@ -62,6 +67,7 @@ export function ViewsSection({
     try {
       await onDelete(pendingDelete.id);
       setDialog('none');
+      announce('Vista borrada');
     } catch (err) {
       showAlert('No se pudo borrar la vista', errorMessage(err));
     } finally {
@@ -114,16 +120,13 @@ export function ViewsSection({
         onRequestClose={() => {
           if (!saving) setDialog('none');
         }}>
-        <Pressable
-          accessibilityLabel="Cerrar"
-          disabled={saving}
-          onPress={() => setDialog('none')}
-          style={styles.backdrop}
-        />
+        <ModalBackdrop disabled={saving} onPress={() => setDialog('none')} />
 
         {dialog === 'add' && (
           <View style={[styles.dialog, { top: insets.top + 110 }]}>
-            <Text style={styles.dialogTitle}>Registrar nueva vista</Text>
+            <Text accessibilityRole="header" style={styles.dialogTitle}>
+              Registrar nueva vista
+            </Text>
             <Text style={styles.dialogCopy}>¿Qué día la viste?</Text>
             <View style={styles.dateWrap}>
               <DateField value={draftDate} max={today} onChange={setDraftDate} />
@@ -147,7 +150,9 @@ export function ViewsSection({
 
         {dialog === 'delete' && pendingDelete && (
           <View style={[styles.dialog, { top: insets.top + 110 }]}>
-            <Text style={styles.dialogTitle}>¿Borrar esta vista?</Text>
+            <Text accessibilityRole="header" style={styles.dialogTitle}>
+              ¿Borrar esta vista?
+            </Text>
             <Text style={styles.dialogCopy}>Se quitará la vista del {formatViewDate(pendingDelete.viewedOn)}.</Text>
             <View style={styles.dialogActions}>
               <Pressable accessibilityRole="button" disabled={saving} onPress={() => setDialog('none')} style={styles.dialogButton}>
@@ -168,28 +173,27 @@ export function ViewsSection({
   );
 }
 
-const styles = StyleSheet.create({
-  summary: { color: '#D5D0D8', fontSize: 14, fontWeight: '700' },
-  list: { marginTop: 10, borderRadius: 15, borderWidth: 1, borderColor: '#27222D', backgroundColor: '#15131A', overflow: 'hidden' },
+const useStyles = themedStyles((colors) => ({
+  summary: { color: colors.textSoft, fontSize: 14, fontWeight: '700' },
+  list: { marginTop: 10, borderRadius: 15, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: colors.surface, overflow: 'hidden' },
   // minHeight: la fila pendiente, sin botón de borrar, queda del mismo alto.
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, paddingVertical: 10, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: '#27222D' },
-  rowText: { color: '#F4F4F5', fontSize: 13, fontWeight: '600' },
-  rowTag: { color: '#8F8795', fontWeight: '500' },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, paddingVertical: 10, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: colors.borderSubtle },
+  rowText: { color: colors.text, fontSize: 13, fontWeight: '600' },
+  rowTag: { color: colors.textMuted, fontWeight: '500' },
   deleteButton: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  deleteIcon: { color: '#F87171', fontSize: 14, fontWeight: '800' },
-  addButton: { alignSelf: 'flex-start', marginTop: 10, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: '#5B4A66' },
-  addButtonText: { color: '#D78CFF', fontSize: 13, fontWeight: '700' },
-  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.6)' },
-  dialog: { position: 'absolute', left: 24, right: 24, padding: 18, borderRadius: 18, backgroundColor: '#1C1822', borderWidth: 1, borderColor: '#292431' },
-  dialogTitle: { color: '#F4F4F5', fontSize: 17, fontWeight: '800' },
-  dialogCopy: { color: '#A1A1AA', fontSize: 13, lineHeight: 19, marginTop: 8 },
+  deleteIcon: { color: colors.danger, fontSize: 14, fontWeight: '800' },
+  addButton: { alignSelf: 'flex-start', marginTop: 10, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderDashed },
+  addButtonText: { color: colors.accentText, fontSize: 13, fontWeight: '700' },
+  dialog: { position: 'absolute', left: 24, right: 24, padding: 18, borderRadius: 18, backgroundColor: colors.overlay, borderWidth: 1, borderColor: colors.border },
+  dialogTitle: { color: colors.text, fontSize: 17, fontWeight: '800' },
+  dialogCopy: { color: colors.textSecondary, fontSize: 13, lineHeight: 19, marginTop: 8 },
   dateWrap: { marginTop: 14 },
   dialogActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 18 },
-  dialogButton: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: '#292431' },
-  dialogButtonText: { color: '#D5D0D8', fontSize: 13, fontWeight: '700' },
-  dialogButtonPrimary: { backgroundColor: '#A83BDD', borderColor: '#A83BDD' },
-  dialogButtonPrimaryText: { color: '#FFFFFF' },
+  dialogButton: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: colors.border },
+  dialogButtonText: { color: colors.textSoft, fontSize: 13, fontWeight: '700' },
+  dialogButtonPrimary: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
+  dialogButtonPrimaryText: { color: colors.onAccent },
   dialogButtonDisabled: { opacity: 0.45 },
-  dialogButtonDanger: { backgroundColor: 'rgba(248,113,113,0.12)', borderColor: '#F87171' },
-  dangerText: { color: '#F87171' },
-});
+  dialogButtonDanger: { backgroundColor: colors.dangerSurfaceSoft, borderColor: colors.danger },
+  dangerText: { color: colors.danger },
+}));

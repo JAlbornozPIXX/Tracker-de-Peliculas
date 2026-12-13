@@ -5,7 +5,7 @@ import { ChipOption, Chips } from '@/components/chips';
 import { EmptyNotice } from '@/components/empty-notice';
 import type { Genre } from '@/modules/movies/api/tmdb';
 import { tmdbDrawSource } from '@/modules/random/api/random';
-import { DrawResult, drawStyles, PrimaryButton, SecondaryButton } from '@/modules/random/components/draw-result';
+import { DrawResult, PrimaryButton, SecondaryButton, useDrawStyles } from '@/modules/random/components/draw-result';
 import { useDraw } from '@/modules/random/hooks/use-draw';
 import {
   describeFilters,
@@ -27,6 +27,7 @@ const DURATION_OPTIONS: ChipOption<number | null>[] = [
 // sin las que el usuario terminó o abandonó (RN-03).
 export function RouletteMode({ userId, genres }: { userId: string; genres: Genre[] }) {
   const draw = useDraw();
+  const drawStyles = useDrawStyles();
   const [filters, setFilters] = useState<RouletteFilters>(EMPTY_ROULETTE_FILTERS);
   const loosened = loosenFilters(filters);
 
@@ -67,7 +68,9 @@ export function RouletteMode({ userId, genres }: { userId: string; genres: Genre
         abandonado.
       </Text>
       <View style={drawStyles.group}>
-        <Text style={drawStyles.label}>Género</Text>
+        <Text accessibilityRole="header" style={drawStyles.label}>
+          Género
+        </Text>
         <Chips
           options={[{ key: null, label: 'Cualquiera' }, ...genres.map((genre) => ({ key: genre.id, label: genre.name }))]}
           value={filters.genre?.id ?? null}
@@ -78,7 +81,9 @@ export function RouletteMode({ userId, genres }: { userId: string; genres: Genre
         />
       </View>
       <View style={drawStyles.group}>
-        <Text style={drawStyles.label}>Duración máxima</Text>
+        <Text accessibilityRole="header" style={drawStyles.label}>
+          Duración máxima
+        </Text>
         <Chips
           options={DURATION_OPTIONS}
           value={filters.maxDurationMinutes}

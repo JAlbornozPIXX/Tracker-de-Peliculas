@@ -1,12 +1,13 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChipOption, Chips } from '@/components/chips';
 import { EmptyNotice } from '@/components/empty-notice';
 import { GoldenPoster } from '@/components/golden-poster';
 import { HomeBackButton } from '@/components/home-back-button';
+import { ModalBackdrop } from '@/components/modal-backdrop';
 import { useAuth } from '@/modules/auth/context/AuthContext';
 import { getLists, ListSummary } from '@/modules/lists/api/lists';
 import { getReactions, Reaction } from '@/modules/movies/api/reactions';
@@ -22,6 +23,7 @@ import {
   RankingFilters,
   sortRanking,
 } from '@/modules/ranking/utils/ranking';
+import { themedStyles, useThemeColors } from '@/theme';
 import { errorMessage, showAlert } from '@/utils/alert';
 
 const POSTER_SIZE = 64;
@@ -36,14 +38,25 @@ const STAR_OPTIONS: ChipOption<number | null>[] = [
 ];
 
 function RankingRow({ movie, position, onPress }: { movie: RankedMovie; position: number; onPress: () => void }) {
+  const styles = useStyles();
+  // Todo lo que muestra la fila, dicho de una vez.
+  const spoken = [
+    `Puesto ${position}: ${movie.title}`,
+    movie.releaseYear,
+    ...movie.genres.slice(0, 2),
+    `${formatRating(movie.rating).replace('★ ', '')} estrellas`,
+    movie.lastViewedOn && `vista el ${formatViewDate(movie.lastViewedOn)}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Puesto ${position}: ${movie.title}, ${formatRating(movie.rating)}`}
+      accessibilityLabel={spoken}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}>
       <Text style={styles.position}>{position}</Text>
-      <GoldenPoster posterUrl={movie.posterUrl} title={movie.title} rating={movie.rating} size={POSTER_SIZE} />
+      <GoldenPoster posterUrl={movie.posterUrl} title={movie.title} rating={movie.rating} size={POSTER_SIZE} decorative />
       <View style={styles.rowInfo}>
         <Text numberOfLines={2} style={styles.rowTitle}>
           {movie.title}
@@ -71,9 +84,12 @@ function FilterGroup<K extends string | number | null>({
   value: K;
   onChange: (next: K) => void;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.filterGroup}>
-      <Text style={styles.filterLabel}>{label}</Text>
+      <Text accessibilityRole="header" style={styles.filterLabel}>
+        {label}
+      </Text>
       <Chips options={options} value={value} onChange={onChange} scroll />
     </View>
   );
@@ -84,6 +100,8 @@ export default function Ranking() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const userId = session?.user.id;
+  const styles = useStyles();
+  const colors = useThemeColors();
 
   const [loading, setLoading] = useState(true);
   const [movies, setMovies] = useState<RankedMovie[]>([]);
@@ -135,7 +153,7 @@ export default function Ranking() {
   if (loading) {
     return (
       <View style={styles.loadingScreen}>
-        <ActivityIndicator color="#B94DFF" size="large" />
+        <ActivityIndicator accessibilityLabel="Cargando tu ranking" color={colors.accent} size="large" />
       </View>
     );
   }
@@ -145,7 +163,9 @@ export default function Ranking() {
       <View style={styles.header}>
         <HomeBackButton />
         <View style={styles.headerText}>
-          <Text style={styles.title}>Ranking</Text>
+          <Text accessibilityRole="header" style={styles.title}>
+            Ranking
+          </Text>
           <Text style={styles.count}>{results.length === 1 ? '1 película' : `${results.length} películas`}</Text>
         </View>
         {movies.length > 0 && (
@@ -164,7 +184,11 @@ export default function Ranking() {
           <Text numberOfLines={1} style={styles.summaryText}>
             {summary.join(' · ')}
           </Text>
-          <Pressable accessibilityRole="button" onPress={() => setFilters(EMPTY_FILTERS)} hitSlop={8}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Limpiar filtros"
+            onPress={() => setFilters(EMPTY_FILTERS)}
+            hitSlop={8}>
             <Text style={styles.clearText}>Limpiar</Text>
           </Pressable>
         </View>
@@ -207,9 +231,11 @@ export default function Ranking() {
         animationType="slide"
         visible={filtersOpen}
         onRequestClose={() => setFiltersOpen(false)}>
-        <Pressable accessibilityLabel="Cerrar filtros" onPress={() => setFiltersOpen(false)} style={styles.backdrop} />
+        <ModalBackdrop onPress={() => setFiltersOpen(false)} />
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
-          <Text style={styles.sheetTitle}>Filtros</Text>
+          <Text accessibilityRole="header" style={styles.sheetTitle}>
+            Filtros
+          </Text>
           <ScrollView contentContainerStyle={styles.sheetContent}>
             <FilterGroup
               label="Estrellas mínimas"
@@ -272,39 +298,38 @@ export default function Ranking() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#0B0B0F' },
-  loadingScreen: { flex: 1, backgroundColor: '#0B0B0F', justifyContent: 'center', alignItems: 'center' },
+const useStyles = themedStyles((colors) => ({
+  safeArea: { flex: 1, backgroundColor: colors.background },
+  loadingScreen: { flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14 },
   headerText: { flex: 1 },
-  title: { color: '#F4F4F5', fontSize: 21, fontWeight: '800' },
-  count: { color: '#7D7382', fontSize: 12, marginTop: 2 },
-  filterButton: { height: 38, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431', alignItems: 'center', justifyContent: 'center' },
-  filterButtonActive: { backgroundColor: '#403B47', borderColor: '#B94DFF' },
-  filterButtonText: { color: '#F4F4F5', fontSize: 13, fontWeight: '700' },
+  title: { color: colors.text, fontSize: 21, fontWeight: '800' },
+  count: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
+  filterButton: { height: 38, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  filterButtonActive: { backgroundColor: colors.active, borderColor: colors.accent },
+  filterButtonText: { color: colors.text, fontSize: 13, fontWeight: '700' },
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginBottom: 12 },
-  summaryText: { flex: 1, color: '#D78CFF', fontSize: 12, fontWeight: '600' },
-  clearText: { color: '#A1A1AA', fontSize: 12, fontWeight: '700' },
+  summaryText: { flex: 1, color: colors.accentText, fontSize: 12, fontWeight: '600' },
+  clearText: { color: colors.textSecondary, fontSize: 12, fontWeight: '700' },
   listContent: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 4 },
   separator: { height: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 16, backgroundColor: '#15131A', borderWidth: 1, borderColor: '#27222D' },
-  rowPressed: { backgroundColor: '#1C1822' },
-  position: { width: 26, color: '#7D7382', fontSize: 16, fontWeight: '900', textAlign: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderSubtle },
+  rowPressed: { backgroundColor: colors.surfacePressed },
+  position: { width: 26, color: colors.textMuted, fontSize: 16, fontWeight: '900', textAlign: 'center' },
   rowInfo: { flex: 1, gap: 4 },
-  rowTitle: { color: '#F4F4F5', fontSize: 15, lineHeight: 20, fontWeight: '700' },
-  rowMeta: { color: '#81788A', fontSize: 12 },
+  rowTitle: { color: colors.text, fontSize: 15, lineHeight: 20, fontWeight: '700' },
+  rowMeta: { color: colors.textMuted, fontSize: 12 },
   rowFooter: { flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 2 },
-  rating: { color: '#E8B64C', fontSize: 13, fontWeight: '800' },
-  lastView: { color: '#7D7382', fontSize: 11 },
-  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.6)' },
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '80%', paddingTop: 18, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#1C1822', borderWidth: 1, borderColor: '#292431' },
-  sheetTitle: { color: '#F4F4F5', fontSize: 18, fontWeight: '800', paddingHorizontal: 18, marginBottom: 8 },
+  rating: { color: colors.gold, fontSize: 13, fontWeight: '800' },
+  lastView: { color: colors.textMuted, fontSize: 11 },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '80%', paddingTop: 18, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: colors.overlay, borderWidth: 1, borderColor: colors.border },
+  sheetTitle: { color: colors.text, fontSize: 18, fontWeight: '800', paddingHorizontal: 18, marginBottom: 8 },
   sheetContent: { paddingHorizontal: 18, paddingBottom: 8 },
   filterGroup: { marginTop: 14 },
-  filterLabel: { color: '#D5D0D8', fontSize: 13, fontWeight: '700', marginBottom: 10 },
+  filterLabel: { color: colors.textSoft, fontSize: 13, fontWeight: '700', marginBottom: 10 },
   sheetActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, paddingHorizontal: 18, paddingTop: 14 },
-  sheetButton: { paddingVertical: 11, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: '#292431' },
-  sheetButtonText: { color: '#D5D0D8', fontSize: 13, fontWeight: '700' },
-  sheetButtonPrimary: { backgroundColor: '#A83BDD', borderColor: '#A83BDD' },
-  sheetButtonPrimaryText: { color: '#FFFFFF' },
-});
+  sheetButton: { paddingVertical: 11, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: colors.border },
+  sheetButtonText: { color: colors.textSoft, fontSize: 13, fontWeight: '700' },
+  sheetButtonPrimary: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
+  sheetButtonPrimaryText: { color: colors.onAccent },
+}));

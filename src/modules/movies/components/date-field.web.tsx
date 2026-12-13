@@ -1,3 +1,5 @@
+import { useAppTheme } from '@/theme';
+
 /**
  * En web el DateTimePicker de @expo/ui no renderiza nada, así que se usa el
  * selector de fecha del navegador. max deshabilita los días posteriores; el
@@ -14,6 +16,8 @@ export function DateField({
   onChange: (next: string) => void;
   label?: string;
 }) {
+  const { scheme, colors } = useAppTheme();
+
   return (
     <input
       type="date"
@@ -28,11 +32,11 @@ export function DateField({
         height: 46,
         padding: '0 14px',
         borderRadius: 14,
-        backgroundColor: '#17151D',
-        border: '1px solid #292431',
-        color: '#F4F4F5',
+        backgroundColor: colors.input,
+        border: `1px solid ${colors.border}`,
+        color: colors.text,
         fontSize: 14,
-        colorScheme: 'dark',
+        colorScheme: scheme,
         fontFamily: 'inherit',
       }}
     />

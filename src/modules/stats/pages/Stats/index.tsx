@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chips, type ChipOption } from '@/components/chips';
@@ -27,6 +27,7 @@ import {
   type StatsMode,
   type StatsSelection,
 } from '@/modules/stats/utils/series';
+import { themedStyles, useThemeColors } from '@/theme';
 import { errorMessage } from '@/utils/alert';
 
 const MODE_OPTIONS: ChipOption<StatsMode>[] = [
@@ -47,27 +48,35 @@ function plural(count: number, one: string, many: string) {
   return count === 1 ? `1 ${one}` : `${count} ${many}`;
 }
 
+// Cada cifra se lee junto con su nombre.
+function Total({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
+  const styles = useStyles();
+  return (
+    <View
+      accessible
+      screenReaderFocusable
+      accessibilityLabel={`${label}: ${value}`}
+      style={[styles.totalCard, wide && styles.totalCardWide]}>
+      <Text style={styles.totalLabel}>{label}</Text>
+      <Text style={styles.totalValue}>{value}</Text>
+    </View>
+  );
+}
+
 function Totals({ records }: { records: ViewRecord[] }) {
+  const styles = useStyles();
   const summary = summarizePeriod(records);
   return (
     <View style={styles.totals}>
-      <View style={[styles.totalCard, styles.totalCardWide]}>
-        <Text style={styles.totalLabel}>Tiempo invertido</Text>
-        <Text style={styles.totalValue}>{formatMinutes(summary.minutes)}</Text>
-      </View>
-      <View style={styles.totalCard}>
-        <Text style={styles.totalLabel}>Vistas</Text>
-        <Text style={styles.totalValue}>{summary.views}</Text>
-      </View>
-      <View style={styles.totalCard}>
-        <Text style={styles.totalLabel}>Títulos</Text>
-        <Text style={styles.totalValue}>{summary.titles}</Text>
-      </View>
+      <Total label="Tiempo invertido" value={formatMinutes(summary.minutes)} wide />
+      <Total label="Vistas" value={String(summary.views)} />
+      <Total label="Títulos" value={String(summary.titles)} />
     </View>
   );
 }
 
 function Charts({ selection, records }: { selection: StatsSelection; records: ViewRecord[] }) {
+  const styles = useStyles();
   const label = selectionLabel(selection);
   const points = activitySeries(selection, records);
   const busiest = points.reduce((best, point, index) => (point.views > points[best].views ? index : best), 0);
@@ -77,7 +86,9 @@ function Charts({ selection, records }: { selection: StatsSelection; records: Vi
 
   return (
     <>
-      <Text style={styles.sectionTitle}>Actividad por {unit}</Text>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>
+        Actividad por {unit}
+      </Text>
       <View style={styles.card}>
         <ActivityLineChart
           points={points}
@@ -85,7 +96,9 @@ function Charts({ selection, records }: { selection: StatsSelection; records: Vi
         />
       </View>
 
-      <Text style={styles.sectionTitle}>Mapa de actividad</Text>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>
+        Mapa de actividad
+      </Text>
       <View style={styles.card}>
         <ActivityHeatmap
           mode={selection.mode}
@@ -102,6 +115,8 @@ export default function Stats() {
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const userId = session?.user.id;
+  const styles = useStyles();
+  const colors = useThemeColors();
   const [selection, setSelection] = useState<StatsSelection>(() => selectionAt(new Date(), 'month'));
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState<LoadError | null>(null);
@@ -144,7 +159,9 @@ export default function Stats() {
       <View style={styles.header}>
         <HomeBackButton />
         <View style={styles.headerText}>
-          <Text style={styles.title}>Estadísticas</Text>
+          <Text accessibilityRole="header" style={styles.title}>
+            Estadísticas
+          </Text>
           <Text style={styles.subtitle}>Tu tiempo frente a la pantalla</Text>
         </View>
       </View>
@@ -179,15 +196,20 @@ export default function Stats() {
         </View>
 
         {error ? (
-          <View style={styles.panel}>
-            <Text style={styles.panelTitle}>No se pudieron cargar tus estadísticas</Text>
+          <View accessibilityLiveRegion="polite" style={styles.panel}>
+            <Text accessibilityRole="header" style={styles.panelTitle}>No se pudieron cargar tus estadísticas</Text>
             <Text style={styles.panelCopy}>{error}</Text>
             <Pressable accessibilityRole="button" onPress={retry} style={styles.primaryButton}>
               <Text style={styles.primaryButtonText}>Reintentar</Text>
             </Pressable>
           </View>
         ) : !data ? (
-          <ActivityIndicator color="#B94DFF" size="large" style={styles.loading} />
+          <ActivityIndicator
+            accessibilityLabel="Cargando estadísticas"
+            color={colors.accent}
+            size="large"
+            style={styles.loading}
+          />
         ) : data.records.length === 0 ? (
           data.latestDay ? (
             <EmptyNotice
@@ -215,29 +237,29 @@ export default function Stats() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#0B0B0F' },
+const useStyles = themedStyles((colors) => ({
+  safeArea: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14 },
   headerText: { flex: 1 },
-  title: { color: '#F4F4F5', fontSize: 21, fontWeight: '800' },
-  subtitle: { color: '#7D7382', fontSize: 12, marginTop: 2 },
+  title: { color: colors.text, fontSize: 21, fontWeight: '800' },
+  subtitle: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
   content: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 4 },
   periodRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14, marginBottom: 16 },
-  periodButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431', alignItems: 'center', justifyContent: 'center' },
+  periodButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   periodButtonDisabled: { opacity: 0.35 },
-  periodArrow: { color: '#F4F4F5', fontSize: 22, lineHeight: 22 },
-  periodLabel: { color: '#F4F4F5', fontSize: 17, fontWeight: '800' },
+  periodArrow: { color: colors.text, fontSize: 22, lineHeight: 22 },
+  periodLabel: { color: colors.text, fontSize: 17, fontWeight: '800' },
   loading: { marginTop: 80 },
   totals: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 8 },
-  totalCard: { flexGrow: 1, flexBasis: '40%', backgroundColor: '#15131A', borderRadius: 15, borderWidth: 1, borderColor: '#27222D', padding: 14 },
+  totalCard: { flexGrow: 1, flexBasis: '40%', backgroundColor: colors.surface, borderRadius: 15, borderWidth: 1, borderColor: colors.borderSubtle, padding: 14 },
   totalCardWide: { flexBasis: '100%' },
-  totalLabel: { color: '#8F8795', fontSize: 12, fontWeight: '700' },
-  totalValue: { color: '#F4F4F5', fontSize: 22, fontWeight: '800', marginTop: 4 },
-  sectionTitle: { color: '#F4F4F5', fontSize: 16, fontWeight: '800', marginTop: 18, marginBottom: 10 },
-  card: { backgroundColor: '#15131A', borderRadius: 15, borderWidth: 1, borderColor: '#27222D', padding: 14 },
-  panel: { backgroundColor: '#15131A', borderRadius: 15, borderWidth: 1, borderColor: '#27222D', padding: 18 },
-  panelTitle: { color: '#F4F4F5', fontSize: 16, fontWeight: '800' },
-  panelCopy: { color: '#8F8795', fontSize: 13, lineHeight: 19, marginTop: 6 },
-  primaryButton: { alignSelf: 'flex-start', marginTop: 16, minWidth: 140, alignItems: 'center', backgroundColor: '#A83BDD', borderRadius: 14, paddingVertical: 12, paddingHorizontal: 18 },
-  primaryButtonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
-});
+  totalLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
+  totalValue: { color: colors.text, fontSize: 22, fontWeight: '800', marginTop: 4 },
+  sectionTitle: { color: colors.text, fontSize: 16, fontWeight: '800', marginTop: 18, marginBottom: 10 },
+  card: { backgroundColor: colors.surface, borderRadius: 15, borderWidth: 1, borderColor: colors.borderSubtle, padding: 14 },
+  panel: { backgroundColor: colors.surface, borderRadius: 15, borderWidth: 1, borderColor: colors.borderSubtle, padding: 18 },
+  panelTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  panelCopy: { color: colors.textMuted, fontSize: 13, lineHeight: 19, marginTop: 6 },
+  primaryButton: { alignSelf: 'flex-start', marginTop: 16, minWidth: 140, alignItems: 'center', backgroundColor: colors.accentFill, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 18 },
+  primaryButtonText: { color: colors.onAccent, fontSize: 14, fontWeight: '800' },
+}));

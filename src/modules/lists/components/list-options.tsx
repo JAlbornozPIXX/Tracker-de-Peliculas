@@ -1,10 +1,13 @@
-import { useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View, type ViewInstance } from 'react-native';
+import { useId, useRef, useState } from 'react';
+import { Modal, Pressable, Text, TextInput, View, type ViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chips } from '@/components/chips';
+import { ModalBackdrop } from '@/components/modal-backdrop';
 import { changeListKind, deleteList, LIST_NAME_MAX, renameList } from '@/modules/lists/api/lists';
 import { LIST_KINDS, ListKind } from '@/modules/lists/constants/kinds';
+import { themedStyles, useThemeColors } from '@/theme';
+import { inputLabel } from '@/utils/accessibility';
 import { showAlert } from '@/utils/alert';
 
 /**
@@ -26,6 +29,9 @@ export function ListOptions({
   onDeleted: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const styles = useStyles();
+  const colors = useThemeColors();
+  const renameTitleId = useId();
   const buttonRef = useRef<ViewInstance>(null);
 
   const [dialog, setDialog] = useState<'none' | 'menu' | 'rename' | 'kind' | 'delete'>('none');
@@ -116,11 +122,10 @@ export function ListOptions({
         onRequestClose={() => {
           if (!saving) setDialog('none');
         }}>
-        <Pressable
-          accessibilityLabel="Cerrar"
+        <ModalBackdrop
+          closeLabel={dialog === 'menu' ? 'Cerrar menú' : undefined}
           disabled={saving}
           onPress={() => setDialog('none')}
-          style={styles.backdrop}
         />
 
         {dialog === 'menu' && (
@@ -141,7 +146,9 @@ export function ListOptions({
 
         {dialog === 'rename' && (
           <View style={[styles.dialog, { top: insets.top + 110 }]}>
-            <Text style={styles.dialogTitle}>Cambiar nombre</Text>
+            <Text nativeID={renameTitleId} accessibilityRole="header" style={styles.dialogTitle}>
+              Cambiar nombre
+            </Text>
             <TextInput
               value={draftName}
               onChangeText={setDraftName}
@@ -151,8 +158,8 @@ export function ListOptions({
               returnKeyType="done"
               onSubmitEditing={handleRename}
               placeholder="Nombre de la lista"
-              placeholderTextColor="#7D7382"
-              accessibilityLabel="Nombre de la lista"
+              placeholderTextColor={colors.placeholder}
+              {...inputLabel('Nombre de la lista', { value: draftName, labelId: renameTitleId })}
               style={styles.dialogInput}
             />
             <View style={styles.dialogActions}>
@@ -175,7 +182,9 @@ export function ListOptions({
 
         {dialog === 'kind' && (
           <View style={[styles.dialog, { top: insets.top + 110 }]}>
-            <Text style={styles.dialogTitle}>Tipo de lista</Text>
+            <Text accessibilityRole="header" style={styles.dialogTitle}>
+              Tipo de lista
+            </Text>
             <Text style={styles.dialogCopy}>Playlists y colecciones muestran su avance y se pueden ordenar a mano.</Text>
             <View style={styles.dialogChips}>
               <Chips options={LIST_KINDS} value={draftKind} onChange={setDraftKind} />
@@ -199,7 +208,9 @@ export function ListOptions({
 
         {dialog === 'delete' && (
           <View style={[styles.dialog, { top: insets.top + 110 }]}>
-            <Text style={styles.dialogTitle}>¿Eliminar “{list.name}”?</Text>
+            <Text accessibilityRole="header" style={styles.dialogTitle}>
+              ¿Eliminar “{list.name}”?
+            </Text>
             <Text style={styles.dialogCopy}>
               La lista se borrará para siempre. Las películas no se eliminan de tu cuenta ni de tus otras listas.
             </Text>
@@ -222,26 +233,25 @@ export function ListOptions({
   );
 }
 
-const styles = StyleSheet.create({
-  button: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431', alignItems: 'center', justifyContent: 'center' },
+const useStyles = themedStyles((colors) => ({
+  button: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   buttonCompact: { width: 30, height: 30, borderRadius: 15 },
-  buttonIcon: { color: '#F4F4F5', fontSize: 20, lineHeight: 22, fontWeight: '800' },
-  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.6)' },
-  menu: { position: 'absolute', right: 16, minWidth: 190, borderRadius: 14, backgroundColor: '#1C1822', borderWidth: 1, borderColor: '#292431', overflow: 'hidden' },
+  buttonIcon: { color: colors.text, fontSize: 20, lineHeight: 22, fontWeight: '800' },
+  menu: { position: 'absolute', right: 16, minWidth: 190, borderRadius: 14, backgroundColor: colors.overlay, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   menuItem: { paddingVertical: 14, paddingHorizontal: 16 },
-  menuItemText: { color: '#F4F4F5', fontSize: 14, fontWeight: '600' },
-  menuDivider: { height: 1, backgroundColor: '#292431' },
-  dangerText: { color: '#F87171' },
-  dialog: { position: 'absolute', left: 24, right: 24, padding: 18, borderRadius: 18, backgroundColor: '#1C1822', borderWidth: 1, borderColor: '#292431' },
-  dialogTitle: { color: '#F4F4F5', fontSize: 17, fontWeight: '800' },
-  dialogCopy: { color: '#A1A1AA', fontSize: 13, lineHeight: 19, marginTop: 8 },
+  menuItemText: { color: colors.text, fontSize: 14, fontWeight: '600' },
+  menuDivider: { height: 1, backgroundColor: colors.border },
+  dangerText: { color: colors.danger },
+  dialog: { position: 'absolute', left: 24, right: 24, padding: 18, borderRadius: 18, backgroundColor: colors.overlay, borderWidth: 1, borderColor: colors.border },
+  dialogTitle: { color: colors.text, fontSize: 17, fontWeight: '800' },
+  dialogCopy: { color: colors.textSecondary, fontSize: 13, lineHeight: 19, marginTop: 8 },
   dialogChips: { marginTop: 14 },
-  dialogInput: { height: 46, marginTop: 14, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431', color: '#F4F4F5', fontSize: 14 },
+  dialogInput: { height: 46, marginTop: 14, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border, color: colors.text, fontSize: 14 },
   dialogActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 18 },
-  dialogButton: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: '#292431' },
-  dialogButtonText: { color: '#D5D0D8', fontSize: 13, fontWeight: '700' },
-  dialogButtonPrimary: { backgroundColor: '#A83BDD', borderColor: '#A83BDD' },
-  dialogButtonPrimaryText: { color: '#FFFFFF' },
+  dialogButton: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: colors.border },
+  dialogButtonText: { color: colors.textSoft, fontSize: 13, fontWeight: '700' },
+  dialogButtonPrimary: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
+  dialogButtonPrimaryText: { color: colors.onAccent },
   dialogButtonDisabled: { opacity: 0.45 },
-  dialogButtonDanger: { backgroundColor: 'rgba(248,113,113,0.12)', borderColor: '#F87171' },
-});
+  dialogButtonDanger: { backgroundColor: colors.dangerSurfaceSoft, borderColor: colors.danger },
+}));

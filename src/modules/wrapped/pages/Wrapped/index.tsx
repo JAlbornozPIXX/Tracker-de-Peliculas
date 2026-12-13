@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewInstance } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, Text, View, type ViewInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/modules/auth/context/AuthContext';
@@ -9,12 +9,16 @@ import { getWrapped } from '@/modules/wrapped/api/wrapped';
 import { WrappedCard } from '@/modules/wrapped/components/wrapped-card';
 import { shareViewAsImage } from '@/modules/wrapped/utils/share-image';
 import { isWrappedReady, WRAPPED_MIN_VIEWS, type WrappedSummary } from '@/modules/wrapped/utils/summary';
+import { themedStyles, useThemeColors } from '@/theme';
 import { errorMessage, showAlert } from '@/utils/alert';
 
 function PartialSummary({ summary, onSearch }: { summary: WrappedSummary; onSearch: () => void }) {
+  const styles = useStyles();
   return (
     <View style={styles.panel}>
-      <Text style={styles.panelTitle}>Registra más películas para tu Wrapped</Text>
+      <Text accessibilityRole="header" style={styles.panelTitle}>
+        Registra más películas para tu Wrapped
+      </Text>
       <Text style={styles.panelCopy}>
         Llevas {summary.views === 1 ? '1 vista' : `${summary.views} vistas`} en {summary.year}. Con {WRAPPED_MIN_VIEWS} se
         arma tu tarjeta del año.
@@ -33,6 +37,8 @@ function PartialSummary({ summary, onSearch }: { summary: WrappedSummary; onSear
 export default function Wrapped() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const styles = useStyles();
+  const colors = useThemeColors();
   const { session } = useAuth();
   const userId = session?.user.id;
   const year = new Date().getFullYear();
@@ -73,36 +79,47 @@ export default function Wrapped() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Volver al inicio"
+          hitSlop={6}
           onPress={() => router.dismissTo('/explore')}
           style={styles.backButton}>
           <Text style={styles.backIcon}>‹</Text>
         </Pressable>
-        <Text style={styles.title}>Wrapped {year}</Text>
+        <Text accessibilityRole="header" style={styles.title}>
+          Wrapped {year}
+        </Text>
       </View>
 
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
         showsVerticalScrollIndicator={false}>
         {loadError ? (
-          <View style={styles.panel}>
-            <Text style={styles.panelTitle}>No se pudo cargar tu Wrapped</Text>
+          <View accessibilityLiveRegion="polite" style={styles.panel}>
+            <Text accessibilityRole="header" style={styles.panelTitle}>
+              No se pudo cargar tu Wrapped
+            </Text>
             <Text style={styles.panelCopy}>{loadError}</Text>
             <Pressable accessibilityRole="button" onPress={() => loadSummary()} style={styles.primaryButton}>
               <Text style={styles.primaryButtonText}>Reintentar</Text>
             </Pressable>
           </View>
         ) : !summary ? (
-          <ActivityIndicator color="#B94DFF" size="large" style={styles.loading} />
+          <ActivityIndicator
+            accessibilityLabel="Cargando tu Wrapped"
+            color={colors.accent}
+            size="large"
+            style={styles.loading}
+          />
         ) : isWrappedReady(summary) ? (
           <>
             <WrappedCard ref={cardRef} summary={summary} />
             <Pressable
               accessibilityRole="button"
+              accessibilityState={{ busy: sharing }}
               disabled={sharing}
               onPress={handleShare}
               style={[styles.primaryButton, styles.shareButton, sharing && styles.buttonDisabled]}>
               {sharing ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator accessibilityLabel="Creando la imagen" color={colors.onAccent} />
               ) : (
                 <Text style={styles.primaryButtonText}>{Platform.OS === 'web' ? 'Descargar imagen' : 'Compartir'}</Text>
               )}
@@ -116,21 +133,21 @@ export default function Wrapped() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#0B0B0F' },
+const useStyles = themedStyles((colors) => ({
+  safeArea: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14 },
-  backButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431', alignItems: 'center', justifyContent: 'center' },
-  backIcon: { color: '#F4F4F5', fontSize: 22, lineHeight: 22 },
-  title: { color: '#F4F4F5', fontSize: 21, fontWeight: '800' },
+  backButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  backIcon: { color: colors.text, fontSize: 22, lineHeight: 22 },
+  title: { color: colors.text, fontSize: 21, fontWeight: '800' },
   content: { alignItems: 'center', paddingHorizontal: 16, paddingTop: 6 },
   loading: { marginTop: 80 },
-  panel: { alignSelf: 'stretch', backgroundColor: '#15131A', borderRadius: 15, borderWidth: 1, borderColor: '#27222D', padding: 18 },
-  panelTitle: { color: '#F4F4F5', fontSize: 16, fontWeight: '800' },
-  panelCopy: { color: '#8F8795', fontSize: 13, lineHeight: 19, marginTop: 6 },
+  panel: { alignSelf: 'stretch', backgroundColor: colors.surface, borderRadius: 15, borderWidth: 1, borderColor: colors.borderSubtle, padding: 18 },
+  panelTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  panelCopy: { color: colors.textMuted, fontSize: 13, lineHeight: 19, marginTop: 6 },
   partialTotals: { flexDirection: 'row', gap: 16, marginTop: 14 },
-  partialValue: { color: '#D78CFF', fontSize: 15, fontWeight: '700' },
-  primaryButton: { alignSelf: 'flex-start', marginTop: 16, minWidth: 140, alignItems: 'center', backgroundColor: '#A83BDD', borderRadius: 14, paddingVertical: 12, paddingHorizontal: 18 },
-  primaryButtonText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  partialValue: { color: colors.accentText, fontSize: 15, fontWeight: '700' },
+  primaryButton: { alignSelf: 'flex-start', marginTop: 16, minWidth: 140, alignItems: 'center', backgroundColor: colors.accentFill, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 18 },
+  primaryButtonText: { color: colors.onAccent, fontSize: 14, fontWeight: '800' },
   shareButton: { alignSelf: 'center', marginTop: 20 },
   buttonDisabled: { opacity: 0.6 },
-});
+}));

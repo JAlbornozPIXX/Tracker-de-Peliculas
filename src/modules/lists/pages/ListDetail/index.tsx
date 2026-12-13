@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProgressBar } from '@/components/progress-bar';
@@ -13,6 +13,8 @@ import { getMovieDetails } from '@/modules/movies/api/tmdb';
 import { getWatchedMovieIds } from '@/modules/movies/api/user-movies';
 import { MovieResultCard } from '@/modules/movies/components/movie-result-card';
 import { withPendingWatchedIds } from '@/modules/sync/queue';
+import { themedStyles, useThemeColors } from '@/theme';
+import { announce } from '@/utils/accessibility';
 import { errorMessage, showAlert } from '@/utils/alert';
 
 // Terminadas según el servidor más los estados que aún no se suben (sin red o
@@ -31,6 +33,8 @@ export default function ListDetail() {
   const router = useRouter();
   const { session } = useAuth();
   const userId = session?.user.id;
+  const styles = useStyles();
+  const colors = useThemeColors();
 
   const [loading, setLoading] = useState(true);
   const [list, setList] = useState<ListWithMovies | null>(null);
@@ -106,6 +110,7 @@ export default function ListDetail() {
     setSavingOrder(true);
     try {
       await setListMoviePositions(list.id, changes);
+      announce(`${previous[index].title}, puesto ${index + direction + 1} de ${previous.length}`);
     } catch (err) {
       setList((current) => current && { ...current, movies: previous });
       showAlert('No se pudo cambiar el orden', errorMessage(err));
@@ -126,7 +131,7 @@ export default function ListDetail() {
   if (loading) {
     return (
       <View style={styles.loadingScreen}>
-        <ActivityIndicator color="#B94DFF" size="large" />
+        <ActivityIndicator accessibilityLabel="Cargando la lista" color={colors.accent} size="large" />
       </View>
     );
   }
@@ -137,12 +142,17 @@ export default function ListDetail() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Volver" onPress={() => router.back()} style={styles.backButton}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Volver"
+          hitSlop={6}
+          onPress={() => router.back()}
+          style={styles.backButton}>
           <Text style={styles.backIcon}>‹</Text>
         </Pressable>
         {list && (
           <View style={styles.headerText}>
-            <Text numberOfLines={2} style={styles.title}>
+            <Text accessibilityRole="header" numberOfLines={2} style={styles.title}>
               {list.name}
             </Text>
             <Text style={styles.count}>
@@ -185,9 +195,19 @@ export default function ListDetail() {
           }
           renderItem={({ item, index }) => (
             <View style={styles.itemRow}>
-              {ordered && <Text style={styles.itemPosition}>{index + 1}</Text>}
+              {/* El puesto y «Vista» se leen junto con la tarjeta. */}
+              {ordered && (
+                <Text accessibilityElementsHidden importantForAccessibility="no" style={styles.itemPosition}>
+                  {index + 1}
+                </Text>
+              )}
               <View style={styles.itemCard}>
                 <MovieResultCard
+                  accessibilityDetail={
+                    ordered
+                      ? [`puesto ${index + 1}`, watchedIds.has(item.id) && 'vista'].filter(Boolean).join(', ')
+                      : undefined
+                  }
                   movie={{
                     id: item.id,
                     mediaType: item.media_type ?? 'movie',
@@ -197,7 +217,11 @@ export default function ListDetail() {
                   }}
                   onPress={() => router.push({ pathname: '/movie/[id]', params: { id: String(item.id) } })}
                 />
-                {ordered && watchedIds.has(item.id) && <Text style={styles.watchedBadge}>✓ Vista</Text>}
+                {ordered && watchedIds.has(item.id) && (
+                  <Text accessibilityElementsHidden importantForAccessibility="no" style={styles.watchedBadge}>
+                    ✓ Vista
+                  </Text>
+                )}
               </View>
               {reordering && (
                 <View style={styles.moveButtons}>
@@ -205,6 +229,7 @@ export default function ListDetail() {
                     accessibilityRole="button"
                     accessibilityLabel={`Subir ${item.title}`}
                     disabled={index === 0 || savingOrder}
+                    hitSlop={3}
                     onPress={() => handleMove(index, -1)}
                     style={[styles.moveButton, index === 0 && styles.moveButtonDisabled]}>
                     <Text style={styles.moveButtonText}>↑</Text>
@@ -213,6 +238,7 @@ export default function ListDetail() {
                     accessibilityRole="button"
                     accessibilityLabel={`Bajar ${item.title}`}
                     disabled={index === list.movies.length - 1 || savingOrder}
+                    hitSlop={3}
                     onPress={() => handleMove(index, 1)}
                     style={[styles.moveButton, index === list.movies.length - 1 && styles.moveButtonDisabled]}>
                     <Text style={styles.moveButtonText}>↓</Text>
@@ -236,28 +262,28 @@ export default function ListDetail() {
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#0B0B0F' },
-  loadingScreen: { flex: 1, backgroundColor: '#0B0B0F', justifyContent: 'center', alignItems: 'center' },
+const useStyles = themedStyles((colors) => ({
+  safeArea: { flex: 1, backgroundColor: colors.background },
+  loadingScreen: { flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14 },
-  backButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431', alignItems: 'center', justifyContent: 'center' },
-  backIcon: { color: '#F4F4F5', fontSize: 22, lineHeight: 22 },
+  backButton: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  backIcon: { color: colors.text, fontSize: 22, lineHeight: 22 },
   headerText: { flex: 1 },
-  title: { color: '#F4F4F5', fontSize: 21, fontWeight: '800' },
-  count: { color: '#7D7382', fontSize: 12, marginTop: 2 },
+  title: { color: colors.text, fontSize: 21, fontWeight: '800' },
+  count: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
   listContent: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 40 },
   separator: { height: 12 },
   orderedHeader: { gap: 14, marginBottom: 16 },
-  reorderButton: { alignSelf: 'flex-start', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431' },
-  reorderButtonActive: { backgroundColor: '#403B47', borderColor: '#B94DFF' },
-  reorderButtonText: { color: '#F4F4F5', fontSize: 13, fontWeight: '700' },
+  reorderButton: { alignSelf: 'flex-start', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border },
+  reorderButtonActive: { backgroundColor: colors.active, borderColor: colors.accent },
+  reorderButtonText: { color: colors.text, fontSize: 13, fontWeight: '700' },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  itemPosition: { width: 22, color: '#7D7382', fontSize: 14, fontWeight: '800', textAlign: 'center' },
+  itemPosition: { width: 22, color: colors.textMuted, fontSize: 14, fontWeight: '800', textAlign: 'center' },
   itemCard: { flex: 1 },
-  watchedBadge: { position: 'absolute', top: 10, right: 12, color: '#4ADE80', fontSize: 11, fontWeight: '800' },
+  watchedBadge: { position: 'absolute', top: 10, right: 12, color: colors.success, fontSize: 11, fontWeight: '800' },
   moveButtons: { gap: 6 },
-  moveButton: { width: 36, height: 36, borderRadius: 12, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431', alignItems: 'center', justifyContent: 'center' },
+  moveButton: { width: 36, height: 36, borderRadius: 12, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   moveButtonDisabled: { opacity: 0.35 },
-  moveButtonText: { color: '#F4F4F5', fontSize: 16, fontWeight: '800' },
-  stateText: { color: '#8F8795', fontSize: 14, textAlign: 'center', lineHeight: 20, marginTop: 60, paddingHorizontal: 24 },
-});
+  moveButtonText: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  stateText: { color: colors.textMuted, fontSize: 14, textAlign: 'center', lineHeight: 20, marginTop: 60, paddingHorizontal: 24 },
+}));

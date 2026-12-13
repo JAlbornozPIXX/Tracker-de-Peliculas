@@ -109,7 +109,8 @@ function CutoutLetter({ cutout, index, fontsReady }: { cutout: Cutout; index: nu
 /**
  * «CINETECA» armado con letras recortadas de distintas revistas, cada una
  * con su tipografía, papel y giro. Al ser accessible, los lectores de
- * pantalla oyen solo «CineTeca» y no letra por letra.
+ * pantalla oyen solo «CineTeca» y el lema, no letra por letra. Los recortes
+ * tienen sus propios colores y se ven igual en los dos temas.
  */
 export function CollageTitle({ tagline }: { tagline?: string }) {
   const [loaded, error] = useFonts({
@@ -123,7 +124,11 @@ export function CollageTitle({ tagline }: { tagline?: string }) {
   const fontsReady = loaded && !error;
 
   return (
-    <View accessible accessibilityRole="header" accessibilityLabel="CineTeca" style={styles.wrap}>
+    <View
+      accessible
+      accessibilityRole="header"
+      accessibilityLabel={tagline ? `CineTeca, ${tagline}` : 'CineTeca'}
+      style={styles.wrap}>
       {ROWS.map((row, rowIndex) => (
         <View key={rowIndex} style={[styles.row, rowIndex === 1 && styles.secondRow]}>
           {row.map((cutout, i) => (

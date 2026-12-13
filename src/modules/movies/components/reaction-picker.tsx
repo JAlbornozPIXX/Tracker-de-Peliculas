@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ModalBackdrop } from '@/components/modal-backdrop';
 import { useAuth } from '@/modules/auth/context/AuthContext';
 import { createReaction, getReactions, Reaction, REACTION_EMOJI_MAX, REACTION_NAME_MAX } from '@/modules/movies/api/reactions';
+import { themedStyles, useThemeColors } from '@/theme';
+import { inputLabel } from '@/utils/accessibility';
 import { errorMessage, showAlert } from '@/utils/alert';
 
 const PREVIEW_COUNT = 3;
@@ -22,6 +25,8 @@ export function ReactionPicker({
   onToggle: (reactionId: number) => void;
 }) {
   const insets = useSafeAreaInsets();
+  const styles = useStyles();
+  const colors = useThemeColors();
   const { session } = useAuth();
   const userId = session?.user.id;
 
@@ -110,16 +115,13 @@ export function ReactionPicker({
         onRequestClose={() => {
           if (!saving) setDialog('none');
         }}>
-        <Pressable
-          accessibilityLabel="Cerrar"
-          disabled={saving}
-          onPress={() => setDialog('none')}
-          style={styles.backdrop}
-        />
+        <ModalBackdrop disabled={saving} onPress={() => setDialog('none')} />
 
         {dialog === 'pick' && (
           <View style={[styles.dialog, { top: insets.top + 110 }]}>
-            <Text style={styles.dialogTitle}>Calificadores</Text>
+            <Text accessibilityRole="header" style={styles.dialogTitle}>
+              Calificadores
+            </Text>
             <Text style={styles.dialogCopy}>Solo tú ves los calificadores que marcas. Se guardan al tocar Guardar.</Text>
             <View style={styles.wrap}>
               {reactions.map((reaction) => {
@@ -152,7 +154,9 @@ export function ReactionPicker({
 
         {dialog === 'create' && (
           <View style={[styles.dialog, { top: insets.top + 110 }]}>
-            <Text style={styles.dialogTitle}>Nuevo calificador</Text>
+            <Text accessibilityRole="header" style={styles.dialogTitle}>
+              Nuevo calificador
+            </Text>
             <View style={styles.createRow}>
               <TextInput
                 value={draftEmoji}
@@ -160,8 +164,8 @@ export function ReactionPicker({
                 maxLength={REACTION_EMOJI_MAX}
                 autoFocus
                 placeholder="🎬"
-                placeholderTextColor="#7D7382"
-                accessibilityLabel="Emoji del calificador"
+                placeholderTextColor={colors.placeholder}
+                {...inputLabel('Emoji del calificador', { value: draftEmoji })}
                 style={[styles.dialogInput, styles.emojiInput]}
               />
               <TextInput
@@ -171,8 +175,8 @@ export function ReactionPicker({
                 returnKeyType="done"
                 onSubmitEditing={handleCreate}
                 placeholder="Nombre"
-                placeholderTextColor="#7D7382"
-                accessibilityLabel="Nombre del calificador"
+                placeholderTextColor={colors.placeholder}
+                {...inputLabel('Nombre del calificador', { value: draftName })}
                 style={[styles.dialogInput, styles.nameInput]}
               />
             </View>
@@ -201,31 +205,30 @@ export function ReactionPicker({
   );
 }
 
-const styles = StyleSheet.create({
-  button: { minWidth: 56, height: 56, paddingHorizontal: 12, borderRadius: 16, backgroundColor: '#15131A', borderWidth: 1, borderColor: '#27222D', alignItems: 'center', justifyContent: 'center' },
-  buttonActive: { borderColor: '#B94DFF', backgroundColor: '#1F1A26' },
-  buttonEmoji: { fontSize: 20, color: '#F4F4F5' },
-  buttonMore: { fontSize: 13, color: '#A1A1AA', fontWeight: '800' },
-  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.6)' },
-  dialog: { position: 'absolute', left: 24, right: 24, padding: 18, borderRadius: 18, backgroundColor: '#1C1822', borderWidth: 1, borderColor: '#292431' },
-  dialogTitle: { color: '#F4F4F5', fontSize: 17, fontWeight: '800' },
-  dialogCopy: { color: '#A1A1AA', fontSize: 13, lineHeight: 19, marginTop: 6 },
+const useStyles = themedStyles((colors) => ({
+  button: { minWidth: 56, height: 56, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderSubtle, alignItems: 'center', justifyContent: 'center' },
+  buttonActive: { borderColor: colors.accent, backgroundColor: colors.active },
+  buttonEmoji: { fontSize: 20, color: colors.text },
+  buttonMore: { fontSize: 13, color: colors.textSecondary, fontWeight: '800' },
+  dialog: { position: 'absolute', left: 24, right: 24, padding: 18, borderRadius: 18, backgroundColor: colors.overlay, borderWidth: 1, borderColor: colors.border },
+  dialogTitle: { color: colors.text, fontSize: 17, fontWeight: '800' },
+  dialogCopy: { color: colors.textSecondary, fontSize: 13, lineHeight: 19, marginTop: 6 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
-  chip: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431' },
-  chipActive: { backgroundColor: '#403B47', borderColor: '#B94DFF' },
-  chipText: { color: '#A1A1AA', fontSize: 13, fontWeight: '600' },
-  chipTextActive: { color: '#F4F4F5', fontWeight: '800' },
-  chipCreate: { borderStyle: 'dashed', borderColor: '#5B4A66' },
-  chipCreateText: { color: '#D78CFF', fontSize: 13, fontWeight: '700' },
+  chip: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border },
+  chipActive: { backgroundColor: colors.active, borderColor: colors.accent },
+  chipText: { color: colors.textSecondary, fontSize: 13, fontWeight: '600' },
+  chipTextActive: { color: colors.text, fontWeight: '800' },
+  chipCreate: { borderStyle: 'dashed', borderColor: colors.borderDashed },
+  chipCreateText: { color: colors.accentText, fontSize: 13, fontWeight: '700' },
   createRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  dialogInput: { height: 46, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431', color: '#F4F4F5', fontSize: 14 },
+  dialogInput: { height: 46, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border, color: colors.text, fontSize: 14 },
   emojiInput: { width: 64, textAlign: 'center', fontSize: 20 },
   nameInput: { flex: 1 },
-  counter: { color: '#7D7382', fontSize: 11, textAlign: 'right', marginTop: 6 },
+  counter: { color: colors.textMuted, fontSize: 11, textAlign: 'right', marginTop: 6 },
   dialogActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 18 },
-  dialogButton: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: '#292431' },
-  dialogButtonText: { color: '#D5D0D8', fontSize: 13, fontWeight: '700' },
-  dialogButtonPrimary: { backgroundColor: '#A83BDD', borderColor: '#A83BDD' },
-  dialogButtonPrimaryText: { color: '#FFFFFF' },
+  dialogButton: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: colors.border },
+  dialogButtonText: { color: colors.textSoft, fontSize: 13, fontWeight: '700' },
+  dialogButtonPrimary: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
+  dialogButtonPrimaryText: { color: colors.onAccent },
   dialogButtonDisabled: { opacity: 0.45 },
-});
+}));

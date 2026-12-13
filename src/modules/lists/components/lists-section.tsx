@@ -1,10 +1,11 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useAuth } from '@/modules/auth/context/AuthContext';
 import { getLists, ListSummary } from '@/modules/lists/api/lists';
 import { listKindLabel } from '@/modules/lists/constants/kinds';
+import { themedStyles } from '@/theme';
 import { errorMessage, showAlert } from '@/utils/alert';
 
 /**
@@ -15,6 +16,7 @@ export function ListsSection() {
   const router = useRouter();
   const { session } = useAuth();
   const userId = session?.user.id;
+  const styles = useStyles();
 
   const [lists, setLists] = useState<ListSummary[]>([]);
 
@@ -39,7 +41,9 @@ export function ListsSection() {
   return (
     <View style={styles.section} accessibilityLabel={`Mis listas, ${lists.length === 1 ? '1 lista' : `${lists.length} listas`}`}>
       <View style={styles.titleRow}>
-        <Text style={styles.title}>Mis listas</Text>
+        <Text accessibilityRole="header" style={styles.title}>
+          Mis listas
+        </Text>
         {lists.length > 0 && (
           <Pressable accessibilityRole="button" accessibilityLabel="Ver todas las listas" onPress={openAll} hitSlop={10}>
             <Text style={styles.link}>Ver todas ›</Text>
@@ -85,22 +89,22 @@ export function ListsSection() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => ({
   section: { marginBottom: 24 },
   titleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 12, marginTop: 4 },
-  title: { color: '#F4F4F5', fontSize: 21, fontWeight: '800' },
-  link: { color: '#D78CFF', fontSize: 13, fontWeight: '700' },
+  title: { color: colors.text, fontSize: 21, fontWeight: '800' },
+  link: { color: colors.accentText, fontSize: 13, fontWeight: '700' },
   row: { gap: 12 },
-  card: { width: 150, minHeight: 92, padding: 14, borderRadius: 15, backgroundColor: '#21172A', borderWidth: 1, borderColor: '#432653', justifyContent: 'space-between' },
+  card: { width: 150, minHeight: 92, padding: 14, borderRadius: 15, backgroundColor: colors.poster, borderWidth: 1, borderColor: colors.posterBorder, justifyContent: 'space-between' },
   cardPressed: { opacity: 0.8 },
-  cardName: { color: '#F4F4F5', fontSize: 15, lineHeight: 19, fontWeight: '700' },
-  cardCount: { color: '#D78CFF', fontSize: 12, fontWeight: '600', marginTop: 10 },
-  newCard: { width: 110, minHeight: 92, padding: 14, borderRadius: 15, borderWidth: 1, borderStyle: 'dashed', borderColor: '#4D3A5A', alignItems: 'center', justifyContent: 'center', gap: 4 },
-  newIcon: { color: '#D78CFF', fontSize: 24, lineHeight: 26, fontWeight: '700' },
-  newText: { color: '#D5D0D8', fontSize: 12, fontWeight: '700' },
-  emptyPanel: { backgroundColor: '#15131A', borderRadius: 15, borderWidth: 1, borderColor: '#27222D', padding: 18 },
-  emptyTitle: { color: '#F4F4F5', fontSize: 15, fontWeight: '700' },
-  emptyCopy: { color: '#8F8795', fontSize: 13, lineHeight: 19, marginTop: 6 },
-  emptyButton: { alignSelf: 'flex-start', marginTop: 14, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#A83BDD' },
-  emptyButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
-});
+  cardName: { color: colors.text, fontSize: 15, lineHeight: 19, fontWeight: '700' },
+  cardCount: { color: colors.accentText, fontSize: 12, fontWeight: '600', marginTop: 10 },
+  newCard: { width: 110, minHeight: 92, padding: 14, borderRadius: 15, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.borderDashed, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  newIcon: { color: colors.accentText, fontSize: 24, lineHeight: 26, fontWeight: '700' },
+  newText: { color: colors.textSoft, fontSize: 12, fontWeight: '700' },
+  emptyPanel: { backgroundColor: colors.surface, borderRadius: 15, borderWidth: 1, borderColor: colors.borderSubtle, padding: 18 },
+  emptyTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  emptyCopy: { color: colors.textMuted, fontSize: 13, lineHeight: 19, marginTop: 6 },
+  emptyButton: { alignSelf: 'flex-start', marginTop: 14, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.accentFill },
+  emptyButtonText: { color: colors.onAccent, fontSize: 13, fontWeight: '800' },
+}));

@@ -1,10 +1,13 @@
-import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useId, useState } from 'react';
+import { Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chips } from '@/components/chips';
+import { ModalBackdrop } from '@/components/modal-backdrop';
 import { createList, LIST_NAME_MAX } from '@/modules/lists/api/lists';
 import { LIST_KINDS, ListKind } from '@/modules/lists/constants/kinds';
+import { themedStyles, useThemeColors } from '@/theme';
+import { inputLabel } from '@/utils/accessibility';
 import { showAlert } from '@/utils/alert';
 
 /**
@@ -24,6 +27,9 @@ export function CreateListDialog({
   onCreated: (list: { id: number; name: string; kind: ListKind }) => void;
 }) {
   const insets = useSafeAreaInsets();
+  const styles = useStyles();
+  const colors = useThemeColors();
+  const titleId = useId();
   const [name, setName] = useState('');
   const [kind, setKind] = useState<ListKind>(initialKind);
   const [saving, setSaving] = useState(false);
@@ -52,9 +58,11 @@ export function CreateListDialog({
       onRequestClose={() => {
         if (!saving) onClose();
       }}>
-      <Pressable accessibilityLabel="Cerrar" disabled={saving} onPress={onClose} style={styles.backdrop} />
+      <ModalBackdrop disabled={saving} onPress={onClose} />
       <View style={[styles.dialog, { top: insets.top + 90 }]}>
-        <Text style={styles.title}>Nueva lista</Text>
+        <Text nativeID={titleId} accessibilityRole="header" style={styles.title}>
+          Nueva lista
+        </Text>
         <TextInput
           value={name}
           onChangeText={setName}
@@ -63,8 +71,8 @@ export function CreateListDialog({
           returnKeyType="done"
           onSubmitEditing={handleCreate}
           placeholder="Nombre de la lista"
-          placeholderTextColor="#7D7382"
-          accessibilityLabel="Nombre de la lista"
+          placeholderTextColor={colors.placeholder}
+          {...inputLabel('Nombre de la lista', { value: name, labelId: titleId })}
           style={styles.input}
         />
         <Text style={styles.label}>Tipo</Text>
@@ -87,16 +95,15 @@ export function CreateListDialog({
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.6)' },
-  dialog: { position: 'absolute', left: 24, right: 24, padding: 18, borderRadius: 18, backgroundColor: '#1C1822', borderWidth: 1, borderColor: '#292431' },
-  title: { color: '#F4F4F5', fontSize: 17, fontWeight: '800' },
-  label: { color: '#D5D0D8', fontSize: 13, fontWeight: '700', marginTop: 16, marginBottom: 10 },
-  input: { height: 46, marginTop: 14, paddingHorizontal: 14, borderRadius: 14, backgroundColor: '#17151D', borderWidth: 1, borderColor: '#292431', color: '#F4F4F5', fontSize: 14 },
+const useStyles = themedStyles((colors) => ({
+  dialog: { position: 'absolute', left: 24, right: 24, padding: 18, borderRadius: 18, backgroundColor: colors.overlay, borderWidth: 1, borderColor: colors.border },
+  title: { color: colors.text, fontSize: 17, fontWeight: '800' },
+  label: { color: colors.textSoft, fontSize: 13, fontWeight: '700', marginTop: 16, marginBottom: 10 },
+  input: { height: 46, marginTop: 14, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border, color: colors.text, fontSize: 14 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 18 },
-  button: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: '#292431' },
-  buttonText: { color: '#D5D0D8', fontSize: 13, fontWeight: '700' },
-  buttonPrimary: { backgroundColor: '#A83BDD', borderColor: '#A83BDD' },
-  buttonPrimaryText: { color: '#FFFFFF' },
+  button: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: colors.border },
+  buttonText: { color: colors.textSoft, fontSize: 13, fontWeight: '700' },
+  buttonPrimary: { backgroundColor: colors.accentFill, borderColor: colors.accentFill },
+  buttonPrimaryText: { color: colors.onAccent },
   buttonDisabled: { opacity: 0.45 },
-});
+}));

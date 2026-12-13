@@ -1,4 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+
+import { themedStyles } from '@/theme';
 
 /**
  * Aviso para una sección o búsqueda sin resultados, con una acción opcional
@@ -15,9 +17,13 @@ export function EmptyNotice({
   actionLabel?: string;
   onAction?: () => void;
 }) {
+  const styles = useStyles();
+
   return (
     <View accessibilityLiveRegion="polite" style={styles.panel}>
-      <Text style={styles.title}>{title}</Text>
+      <Text accessibilityRole="header" style={styles.title}>
+        {title}
+      </Text>
       {copy && <Text style={styles.copy}>{copy}</Text>}
       {actionLabel && onAction && (
         <Pressable accessibilityRole="button" onPress={onAction} style={styles.button}>
@@ -28,10 +34,10 @@ export function EmptyNotice({
   );
 }
 
-const styles = StyleSheet.create({
-  panel: { backgroundColor: '#15131A', borderRadius: 15, borderWidth: 1, borderColor: '#27222D', padding: 18, gap: 6 },
-  title: { color: '#F4F4F5', fontSize: 15, fontWeight: '700' },
-  copy: { color: '#8F8795', fontSize: 13, lineHeight: 19 },
-  button: { alignSelf: 'flex-start', marginTop: 10, paddingVertical: 10, paddingHorizontal: 16, borderRadius: 14, backgroundColor: '#A83BDD' },
-  buttonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
-});
+const useStyles = themedStyles((colors) => ({
+  panel: { backgroundColor: colors.surface, borderRadius: 15, borderWidth: 1, borderColor: colors.borderSubtle, padding: 18, gap: 6 },
+  title: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  copy: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
+  button: { alignSelf: 'flex-start', marginTop: 10, paddingVertical: 10, paddingHorizontal: 16, borderRadius: 14, backgroundColor: colors.accentFill },
+  buttonText: { color: colors.onAccent, fontSize: 13, fontWeight: '800' },
+}));
